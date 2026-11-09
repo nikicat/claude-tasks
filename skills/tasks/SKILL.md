@@ -169,8 +169,9 @@ set it back to `todo`.
 
 ## Operations (in one repo)
 
-**New.** Draw a random 5-character id from `0-9a-z` without `i l o u`, and
-redraw if any ref this clone knows has ever used it, deleted tasks included,
+**New.** Draw a random 5-character id from `0-9a-z` without `i l o u`
+(Crockford Base32: `i`/`l` pass for `1`, `o` for `0`, and no `u` keeps ids
+from spelling obscenities), and redraw if any ref this clone knows has ever used it, deleted tasks included,
 so ids are never reused:
 
 ```sh
