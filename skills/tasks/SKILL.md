@@ -87,6 +87,29 @@ wrapping up. Rewrite State and Next so that a fresh session could resume from
 the file alone. The user reviews these edits in `git diff` like any other
 change.
 
+**One task, one step.** A task is a single deliverable: one commit or one PR.
+When a task turns out to have several steps (a plan with stages, a list of
+things to fix, or work that needs several commits or PRs), don't keep the
+same file open and rewrite its State and Next after each step. Instead:
+
+1. Turn it into an **umbrella task**. Keep its Goal and the Decisions or
+   Ruled out entries that apply to the whole effort. Replace State and Next
+   with a short note on how the steps fit together. Set it to `blocked`.
+2. File each step as **a new task** with its own id. Give each one its own
+   Goal, and add `part of T7kq2x` (the umbrella's id) to its body. When one
+   step has to wait for another, put that step in its `deps`.
+3. List every subtask in the umbrella's `deps`. The umbrella is then
+   **ready** when they are all closed. Close it after a final check that the
+   overall Goal is met.
+
+Each subtask is then closed with the commit that finishes it. Don't close
+the steps in a checklist inside the umbrella. A step found later becomes
+another subtask, added to the umbrella's `deps`. Do the split as soon as the
+steps are known, often when the task is first planned. Don't wait until
+several steps are already done. It is the "scope grew" signal from the
+promotion list above, applied to an existing task, so it needs no approval.
+Just tell the user which tasks you filed.
+
 **Close** by deleting the file along with the change that resolves it (see
 Done).
 
@@ -148,7 +171,8 @@ and mention the others if they disagree.
 
 **A personal tasks repo** (say `you/tasks`, cloned anywhere under `~/src`,
 usually private) holds two kinds of task: work that isn't tied to any repo,
-and umbrella tasks that span repos, possibly across owners. An umbrella task
+and umbrella tasks (see "One task, one step") that span repos, possibly
+across owners. Such an umbrella
 lists its per-repo subtasks in `deps` with owner-qualified references (it
 lives under a different owner than they do), so it shows as ready once they
 are all closed. Each subtask says `part of you/tasks#Th4tzb` in its body. If

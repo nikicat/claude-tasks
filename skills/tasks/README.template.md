@@ -33,6 +33,9 @@ Only the title is required; use the sections as the task grows.
 ## Workflow
 
 - **Start / block:** edit `status:`. Write blockers in `deps` or in the body.
+- **Multistep work:** one task per step. Turn the original task into an
+  umbrella whose `deps` lists the step tasks, and write `part of Txxxxx` in
+  each step's body.
 - **Done:** delete the file in the commit that resolves it, with `(task Txxxxx)`
   in the message.
 - **Someone else's task:** ask the author before you close or rewrite it.
