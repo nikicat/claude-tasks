@@ -1,0 +1,185 @@
+# Process variables
+
+Each DP from fr-dp.md is realized by the PVs listed against it: code
+modules, libraries, build steps and tests. The DP order is also the build
+order (§ Milestones).
+
+**TypeScript everywhere, on Node 26.** The server, the browser app, the
+shared model and the tests are one TypeScript package with one test runner.
+The scanner's parser and the resolver/derivation rules are written once and
+used both by the browser and by the `json` command, so `json` can print a
+resolved and derived snapshot for Claude.
+
+## Layout
+
+```
+dashboard/
+  package.json  package-lock.json  tsconfig.json  vite.config.ts
+  src/
+    model/              # pure, shared by server and browser
+      types.ts          # snapshot types
+      parse.ts          # front-matter subset + title/sections/part-of (PV1.4)
+      refs.ts           # ref grammar (PV2.1)
+      resolve.ts        # index, dep states, dependents, umbrellas (PV2)
+      derive.ts         # ready, strata, rank, related (PV3)
+      filter.ts         # view-state predicate (PV4)
+    server/             # Node only
+      main.ts           # CLI: [DIR] | json [DIR]
+      scan.ts           # repo discovery, remote names, clone choice (PV1.1–1.3)
+      http.ts           # static files + /api/snapshot, Host check
+    web/                # browser only
+      index.html        # inline theme bootstrap script (PV7.3)
+      main.tsx
+      routes/           # route tree + search-param schema (PV4)
+      components/       # TaskRow, StrataRow, Lane, GroupSection, FilterBar, Rail,
+                        # TaskPane, DepList, Markdown, ThemeSwitch (PV5–PV7)
+      styles/tokens.css # semantic tokens per theme (PV7.4)
+  test/
+    fixtures.ts         # builds fixture repos in temp dirs (git init + remotes)
+  dist/                 # committed build output (PV-B)
+    server.mjs          # bundled server, Node built-ins only
+    web/                # bundled app
+```
+
+## DP → PV
+
+| DP | PV (realization) |
+|---|---|
+| DP1 Scanner | `server/scan.ts` using Node built-ins (`node:fs/promises` `opendir`/`stat`, `node:child_process` `execFile`). `model/parse.ts` is a hand parser for `key: scalar`, `key: [a, b]`, comments and quotes. It doesn't use a YAML library: those accept far more than the format allows |
+| DP1.2 | `execFile("git", ["-C", path, "remote", "get-url", "origin"], {timeout: 2000})`, with argv only (no shell). The result is cached by path for the life of the process |
+| DP1.3 | `stat(".git/index").mtimeMs` (a missing index sorts last) |
+| DP2 Resolver | `model/refs.ts` (grammar, parse, format, shortest form) and `model/resolve.ts` (index, dep states, reverse edges, umbrellas, primary umbrella) |
+| DP3 Derivations | `model/derive.ts`: `ready`, `strata` (memoized DFS + Tarjan SCC), `rank`, `related` (BFS). All are pure, take the resolved graph, and are memoized per loaded snapshot |
+| DP4 View state | **TanStack Router** with hash history. Its root-route loader fetches `/api/snapshot`. *Rescan* (header button, `r`) re-runs the loader and keeps the URL state. `routes/search.ts` defines the search params as a **zod** schema (validation, defaults, stripping defaults out of the URL). `model/filter.ts` builds the predicate |
+| DP5 Arrangements | `ListView.tsx` and `StrataView.tsx`, both rendering a selectable, keyboard-navigable, virtualized collection of rows with an `emphasis` prop (see § UI components) |
+| DP6 Task pane | `TaskPane.tsx`, which takes `variant="side" \| "page"`. **react-markdown** + **remark-gfm** (raw HTML off) and our own small `remark-task-refs` plugin. A modal dialog holds the pane on narrow screens |
+| DP7 Theme system | `styles/tokens.css`: `:root` holds the light tokens, `[data-theme=dark]` the dark ones, and `@media (prefers-color-scheme: dark)` applies dark under `:root:not([data-theme=light])`. `ThemeSwitch.tsx` is a three-way toggle group. A 6-line inline script in `index.html` applies the stored choice before first paint. Stylelint forbids raw colors outside `tokens.css` (rule R2) |
+
+## Frontend stack
+
+The UI is large: virtualized lists, typed URL state, keyboard navigation,
+two arrangements, Markdown and theming. Plain JS would mean hand-rolling a
+router, a store and a virtual list.
+
+| Concern | Choice |
+|---|---|
+| Language | TypeScript, `strict`, `erasableSyntaxOnly` (so Node runs the sources directly in dev) |
+| Framework | React 19 |
+| Build / dev server | Vite. In dev it proxies `/api` to `node --watch src/server/main.ts` |
+| Routing + URL state | TanStack Router + zod |
+| Data fetching | TanStack Router loader (no separate cache library) |
+| UI components | **React Aria Components** (§ UI components) |
+| Markdown | react-markdown + remark-gfm |
+| Styling | CSS Modules + CSS variables (tokens) |
+| Tests | Vitest for everything: model, scanner (fixture repos), components (Testing Library) |
+
+No graph or layout library is needed: Strata is rows with an indent.
+Svelte 5 and Solid were considered. They're lighter, but their router and
+component libraries are less mature, and bundle size doesn't matter on
+localhost.
+
+## UI components
+
+The design needs these components:
+
+| # | Need | Where |
+|---|---|---|
+| U1 | Segmented toggles | view, group, lanes, theme |
+| U2 | Filter menus with multi-select | status, tags |
+| U3 | Search field with suggestions and jump-to-ref | header |
+| U4 | **Selectable, keyboard-navigable rows with sections, virtualized**, with one selected row driving the pane | List, Strata, rail. This is the core of FR5.3 and FR5.5 |
+| U5 | Modal dialog / drawer | pane and rail on narrow screens |
+| U6 | Tooltips | icon buttons |
+| U7 | Toast | Rescan errors |
+
+How the candidates cover them (all unstyled and accessible; styling stays
+ours, through tokens):
+
+| Library (latest) | U1 | U2 | U3 | U4 | U5 | U6 | U7 | Missing pieces we'd build or add |
+|---|---|---|---|---|---|---|---|---|
+| radix-ui 1.8.1 | ✓ | ✓ | – | – | ✓ | ✓ | ✓ | Combobox (add cmdk 1.1.1); the whole row collection: roving focus, selection, typeahead, ARIA grid semantics, plus TanStack Virtual |
+| @base-ui/react 1.9.0 | ✓ | ✓ | ✓ | – | ✓ | ✓ | ✓ | The row collection, as above |
+| **react-aria-components 1.23.0** | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | None. `GridList` (sections, single selection, keyboard, typeahead) with `Virtualizer` covers U4 |
+| shadcn 4.23.1 | | | | | | | | Not a library: copy-in styled components on Radix or Base UI plus Tailwind. That would replace our token CSS, and adds nothing for U4 |
+
+**Chosen: React Aria Components** (review rev 8). U4 is the hardest and most central
+piece. It is the only option where that piece comes ready-made and tested
+for accessibility. It also replaces TanStack Virtual and hand-written
+roving focus, which means fewer parts (information axiom). Its trade-offs:
+a render-prop API that is wordier than Radix, and a larger bundle, which
+doesn't matter on localhost.
+
+## Versions
+
+These are the latest releases as of 2026-12-02. They are pinned exactly in
+`package.json` with a committed lockfile. Upgrades are deliberate commits
+that rebuild `dist/`.
+
+| Package | Version | Note |
+|---|---|---|
+| Node | 26.14.0 LTS | `engines: ">=26"` for users; dev and CI on the latest 26.x |
+| typescript | 7.0.2 | Native (Go) compiler; used only for `tsc --noEmit` type checks. Vite and Node transpile |
+| @types/node | 26.6.11 | |
+| react, react-dom | 19.3.1 | plus @types/react 19.3.3 |
+| vite | 8.4.1 | Rolldown-based; builds both `dist/web/` and `dist/server.mjs` |
+| @vitejs/plugin-react | 6.3.1 | |
+| @tanstack/react-router | 1.170.46 | plus @tanstack/router-plugin 1.170.0 (file routes, code splitting) |
+| zod | 4.6.7 | search-param schema |
+| react-aria-components | 1.23.0 | all UI primitives, including the row collections (§ UI components) |
+| react-markdown | 10.1.0 | plus remark-gfm 4.0.1 |
+| vitest | 5.1.2 | plus @testing-library/react 16.3.3 |
+| stylelint | 18.2.0 | rule R2: no raw colors outside `tokens.css` |
+
+## Build and distribution (PV-B)
+
+- Users get the prebuilt `dashboard/dist/`, which is committed (C5). They
+  need only `node` ≥ 26, with no `npm install`: `server.mjs` uses Node
+  built-ins only.
+- Contributors run `npm ci && npm run build` in `dashboard/` before a
+  release.
+- CI rebuilds and fails if `dist/` differs from the committed copy.
+
+## Server (security)
+
+- Binds `127.0.0.1` on a free port, or `--port`.
+- Rejects requests whose `Host` isn't `127.0.0.1:<port>` or
+  `localhost:<port>` (DNS-rebinding guard).
+- Serves static files only from a map of `dist/web/` built at startup. It
+  never joins request paths onto the filesystem.
+- `/api/snapshot` runs a fresh scan on every request.
+- Has no write endpoints (C1). Git is run only as in DP1.2.
+
+## CLI and plugin integration
+
+```sh
+node dashboard/dist/server.mjs [DIR]        # DIR defaults to the cwd; opens the browser
+node dashboard/dist/server.mjs json [DIR]   # resolved + derived snapshot to stdout
+```
+
+The plugin gets a `/tasks:dashboard [dir]` slash command, and the skill a
+"Dashboard" operation that points to it. It starts the server in the
+background on the session's working directory, or on `dir`, and prints the
+URL. There is no shell command on `PATH`.
+
+When `DIR` is a single repo, cross-repo refs resolve to `no-repo`. To see
+cross-repo deps resolved, run it from a parent directory of those repos.
+
+## Tests (Vitest)
+
+| PV | Covers |
+|---|---|
+| PV-T1 `src/server/*.test.ts` | Fixture repos built in temp dirs (`test/fixtures.ts`) with fake remotes: two clones of one remote, no remote, malformed front matter, legacy `0007` ids, duplicate ids, a non-task `README.md`. Asserts the raw snapshot |
+| PV-T2 `src/model/*.test.ts` | Parsing, ref forms (relative owner), dep states, dependents, umbrellas and primary umbrella, ready, strata (chains, diamonds, cycles, self-deps), rank, related (direction, distance) |
+| PV-T3 `src/web/**/*.test.tsx` | Emphasis levels render in List and Strata; keyboard selection; the theme switch sets `data-theme` and persists it; the pane renders no raw HTML from a body containing `<script>` |
+| PV-T4 CI | `tsc --noEmit`, `vitest run`, stylelint, `npm run build` and the `dist/` drift check |
+
+## Milestones (in DP order)
+
+1. PV1 + PV-T1/T2 (parse): package scaffold, `model/parse.ts`,
+   `server/scan.ts`, `json` command (raw).
+2. PV2–PV3 + PV-T2: resolver and derivations; `json` prints the resolved and
+   derived snapshot.
+3. PV4–PV5: app shell, URL state, List view, filters, Strata view, emphasis.
+4. PV6: task pane and Task view.
+5. PV7: theme switch (tokens exist from milestone 3). Rescan button.
+6. Slash command, skill and README, `dist/`, release.
