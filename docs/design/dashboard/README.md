@@ -1,11 +1,12 @@
 # Task dashboard: design
 
-Status: draft, rev 8 · 2026-12-02
+Status: draft, rev 16 · 2026-12-02
 Mockups: <https://claude.ai/artifact/KGk1GfX8VHPUTQJ4RbKmHQ>
 
 A local, read-only web viewer for the `.tasks/` files that this plugin
-maintains. It shows the repos in one directory (the current one, or one
-given explicitly): a single repo, or every repo below a parent directory, with cross-repo
+maintains. It shows the projects (directories holding `.tasks/`) under one
+directory (the current one, or one given explicitly): a single project, or
+every project below a parent directory at any depth, with cross-project
 dependencies resolved.
 
 The design follows **axiomatic design** (Suh). Customer needs (CN) map to
@@ -31,13 +32,14 @@ axioms:
 | [pv.md](pv.md) | DP → PV mapping: modules, libraries, build, tests |
 | [ui.md](ui.md) | Views, interactions, keyboard, theme, accessibility |
 | [data.md](data.md) | Input format, snapshot schema, ref grammar, derivation rules |
+| [../../adr/](../../adr/README.md) | Project-wide decisions: domain types (ADR 0001), Temporal for times (ADR 0002), zod schemas define the types (ADR 0003), no VCS dependency (ADR 0004) |
 
 ## Customer needs
 
 | CN | The user needs to … |
 |---|---|
-| CN1 | see all open tasks across their repos at a glance |
-| CN2 | focus on one repo |
+| CN1 | see all open tasks across their projects at a glance |
+| CN2 | focus on one project |
 | CN3 | understand what blocks what, and what can start now |
 | CN4 | find a specific task fast: filter, search, jump to a ref |
 | CN5 | read a task's full content |
@@ -52,8 +54,8 @@ them.
 
 | C | Constraint | Source |
 |---|---|---|
-| C1 | Read-only: nothing writes to the task files or the repos | review rev 1 |
-| C2 | No git except `git remote get-url origin` (to name repos); no history, owners, dates or closed tasks | review rev 2–3 |
+| C1 | Read-only: nothing writes to the task files or the projects | review rev 1 |
+| C2 | No dependency on version control: a project is a directory holding `.tasks/`. VCS knowledge is confined to optional name sources, which read files and run no commands. No history, owners, dates or closed tasks | review rev 2–3, 9, 16; [ADR 0004](../../adr/0004-no-vcs-dependency.md) |
 | C3 | No stored state: no index, no cache file. Everything is derived on each scan | plugin philosophy |
 | C4 | Localhost only, with no accounts and no outbound network | security |
 | C5 | Runs from the plugin as installed from git: no build step and no `npm install` for users. Runtime is `node` ≥ 26 only, with no dependencies installed | plugin distribution, review rev 7 |
@@ -70,7 +72,13 @@ them.
 | The panel shows dependencies as two lists, *Depends on* and *Blocks*, with no graph | The graph repeated the task and added little |
 | Strata in the columns layout only: one line per task, bar indented by stratum | Compact, and it reads in dependency order |
 | Selecting in Strata opens the task in the right pane and highlights its **whole chain**, direct relations more strongly | Review rev 4 |
-| A missing dep counts as cleared: *ready* = `blocked` and no open deps | No git (C2); unresolved refs can be listed on request |
+| Zod schemas are the single definition of every domain type. `Task` is a fully parsed task file; the server encodes the `Snapshot` and the browser decodes it | Review rev 15, [ADR 0003](../../adr/0003-zod-schemas-define-domain-types.md) |
+| Domain types, not bare primitives: branded identifiers and formats, discriminated unions for states | Review rev 10, [ADR 0001](../../adr/0001-domain-types.md) |
+| Times are `Temporal.Instant` (the scan time), ISO strings on the wire | Review rev 10, [ADR 0002](../../adr/0002-temporal-for-time.md) |
+| One entity, the project: a directory holding `.tasks/`, found by a recursive search at any depth and identified by its path relative to the scan root. It is named by its directory, or by an optional name source (today: the git remote). No repos, checkouts or branches in the model | Review rev 12–16, [ADR 0004](../../adr/0004-no-vcs-dependency.md) |
+| One visibility mechanism, all in the URL: `show=` (only these) or `hide=` (all except these) by project path; the last URL per scan root is restored on open | Review rev 14 (ui.md, "Visibility") |
+| Libraries for the task file: `yaml` + zod for front matter, mdast (`mdast-util-from-markdown` + front-matter extension) for the body | Review rev 9; a hand-written parser is a home-grown version of what a library does |
+| A missing dep counts as cleared: *ready* = `blocked` and no open deps | No history (C2); unresolved refs can be listed on request |
 | No live updates: scan on load, plus a Rescan button. No watcher, no server-sent events | Review rev 5; removes a whole FR (information axiom) |
 | Light, Dark or Auto theme, **Auto by default**, remembered per browser | Review rev 4 (CN7) |
 | TypeScript everywhere on Node 26: React 19 + Vite app, Node server using built-ins only, prebuilt `dist/` committed | Heavy UI vs C5; one language, one parser, one test runner (pv.md) |
@@ -82,10 +90,17 @@ them.
 | Question | Answer |
 |---|---|
 | Launcher | The `/tasks:dashboard [dir]` slash command only. No shell command on `PATH` |
-| Where repos come from | The current directory, or the directory passed to the command. It is scanned if it is a repo itself, plus repos 1–3 levels below it. No `~/src` default |
+| Where projects come from | The current directory, or the directory passed to the command, searched recursively for `.tasks/` (rev 16; it was repos 1–3 levels below until then). No `~/src` default |
 | Highlighting in List | Yes: selecting a row in List highlights its chain, exactly as in Strata |
 | A step of two umbrellas | Shown once, under its first `part of` umbrella; the row notes the others (`also part of …`) |
 
 ## Open questions
 
-None at the moment.
+1. **Refs across projects with one name:** when `api#T7kq2x` exists in two
+   visible projects named `acme/api` (a clone and a worktree, say), what does a
+   ref to it resolve to: every visible copy, or
+   one of them (and which)? This decides the *Depends on* and *Blocks* lists
+   and the chain highlighting (task T31vb9).
+2. **Duplicates in Strata:** the same task in two visible projects is two
+   rows. Should their deps be computed once per project, so each copy gets
+   its own stratum from its own files?

@@ -10,7 +10,7 @@ All views share one frame:
 ```
 ┌ header: logo · List|Strata · search / jump · Auto|Light|Dark · scanned ⟳ ──┐
 ├ rail ──────┬ main ───────────────────────────────┬ task pane ─────────────┤
-│ repos      │ toolbar: filters · group/lanes      │ ref · actions          │
+│ projects   │ toolbar: filters · group/lanes      │ ref · actions          │
 │ quick      │ rows …                              │ title · status · tags  │
 │ filters    │                                     │ Depends on / Blocks    │
 │ tags       │                                     │ body sections          │
@@ -21,8 +21,9 @@ All views share one frame:
   Rescan reloads the snapshot and keeps the view, filters, selection and
   scroll position. Reloading the page does the same. There are no live
   updates.
-- **Rail:** repos with open counts (click to scope, `repo=`), quick filters
-  (*Ready to start*, *Umbrellas*) and tags. Each entry is a filter shortcut.
+- **Rail:** the projects under the heading *Projects*, with open counts and
+  an eye toggle on each (see "Projects"), quick filters (*Ready to start*,
+  *Umbrellas*) and tags. Each entry is a filter shortcut.
 - **Task pane:** open when `sel` is set. It closes with ✕ or `Esc`, and
   maximizes into the Task view.
 - **Narrow screens** (< 900 px): the rail becomes a menu button, and the pane
@@ -32,7 +33,7 @@ All views share one frame:
 
 ### List (`/`)
 
-Rows grouped by **Repo** (default), **Umbrella** or **None**, in planning
+Rows grouped by **Project** (default), **Umbrella** or **None**, in planning
 rank (data.md). A row shows:
 - status shape
 - id
@@ -40,8 +41,8 @@ rank (data.md). A row shows:
 - tags
 - `waits on N` / `blocks N`: open relations only
 
-Umbrella rows say `N steps open`. Under Group by Repo, the umbrella's steps
-are nested beneath it, with repo-qualified ids.
+Umbrella rows say `N steps open`. Under Group by Project, the umbrella's steps
+are nested beneath it, with project-qualified ids.
 
 A task that is a step of two umbrellas appears **once**: under its first
 `part of` umbrella (in body order), with an `also part of <ref>` note. The
@@ -50,14 +51,14 @@ Strata.
 
 ### Strata (`/strata`)
 
-One line per task, grouped into **lanes** by Repo (default), Umbrella or
+One line per task, grouped into **lanes** by Project (default), Umbrella or
 None. Within a lane, rows go by stratum, then rank. The task is a bar
 holding the status shape, id, title and `after <ref>` (its open deps). The
 bar's left edge is indented `stratum × 40 px` and may run past later strata.
 A scale (`0 1 2 3 … stratum →`) and faint guides mark each stratum's start.
 Tasks in a dependency cycle go in a final **Cycle** lane with a warning.
 
-### Task view (`/t/<owner>/<repo>/<id>`)
+### Task view (`/t/<project path>/<id>`)
 
 The pane maximized into the main area:
 - **Left column:** the body at a readable width.
@@ -66,6 +67,66 @@ The pane maximized into the main area:
 
 "Back to list" returns to the previous view with its state, and
 `[`/`]` step through that view's rows.
+
+## Projects
+
+A project is a directory that holds `.tasks/`, found at any depth under the
+scan root (ADR 0004). It is identified by its path relative to the root and
+named by its directory, or by an optional name source such as the git adapter
+(data.md). Several projects can share a name, such as a clone and its
+worktree.
+
+- **Rail:** one row per project under the heading *Projects*, labelled by its
+  name. When several projects share a name, each label adds its path.
+- **Grouping:** List grouped by project and Strata with lanes by project make
+  one group per project, labelled as in the rail.
+
+### Visibility
+
+One mechanism decides which projects' tasks are shown, and its whole state is
+in the URL, like every other part of a view (fr-dp.md, DP4).
+
+```ts
+type Visibility =
+  | { kind: 'all' }                              // default: no parameter
+  | { kind: 'except'; hidden: ProjectPath[] }    // ?hide=…&hide=…
+  | { kind: 'only';   shown:  ProjectPath[] }    // ?show=…&show=…
+```
+
+- **Naming.** A project is named in the URL by its path relative to the scan root
+  (`svc-symbiosis-api-pr262`, `perp-deploy/vendor/perpbot`, `.` for the root
+  itself), as the snapshot gives it (data.md). Each path is its own parameter,
+  so a path with a comma needs no escaping beyond URL encoding. `show` and
+  `hide` never appear together.
+- **The two modes differ for projects that appear later**, such as a new
+  worktree after a Rescan. With `hide` ("all except these") it is shown, which
+  suits removing noise such as a vendored copy. With `show` ("only these") it
+  stays out, which suits looking at one project.
+- **Rail actions.** Each one changes the URL, so Back undoes it:
+
+  | Action | Result |
+  |---|---|
+  | Click a row | `show=<that project>`: the single-project view |
+  | Ctrl/⌘-click a row | adds it to `show`, or removes it |
+  | Eye toggle in `all` or `except` mode | adds it to `hide`, or removes it |
+  | Eye toggle in `only` mode | adds it to `show`, or removes it |
+  | *All projects*, or `Esc` in the rail | back to `all` |
+
+- **Shown state.** A row outside the visible set stays in the rail, dimmed,
+  with its counts. While anything is filtered, the header says "3 of 46
+  projects · Reset".
+- **Persistence.** The URL is the only state. The browser remembers the last
+  URL per scan root (`localStorage`), and opening the dashboard without a hash
+  restores it. So a hidden vendored copy stays hidden across restarts, and a
+  bookmark captures the exact view.
+- **A path in the URL that no longer exists** (a removed worktree) is ignored.
+  A chip says "1 project in this view no longer exists · Remove".
+- **Chains stay whole.** Visibility narrows what is shown, like any filter
+  (rule R1), and derivations still use every task. A related task in a
+  project that isn't visible still appears in the pane's *Depends on* and
+  *Blocks* lists, dimmed and marked *not visible*, and counts in the legend's
+  "related hidden" number. A ref link to such a task opens it in the pane
+  without changing visibility.
 
 ## Selection and highlighting
 
@@ -89,14 +150,14 @@ This works the same in **List and Strata** (FR5.3, FR6).
 3. **Re-select:** clicking a highlighted row makes it the selected one.
    Highlighting follows, and Back returns to the previous selection, since
    `sel` lives in the URL history.
-4. **Filters:** highlighting covers only rows that are shown. Hidden related
-   tasks are counted in the legend ("+2 related hidden by filters"), so the
-   chain is never silently cut.
+4. **Filters and hiding:** highlighting covers only rows that are shown.
+   Related tasks hidden by filters or in a project that isn't visible are counted
+   in the legend ("+2 related hidden"), so the chain is never silently cut.
 5. **Pane:** the *Depends on* and *Blocks* lists in the pane match the
    *direct* rows. Clicking one selects it, as in step 3.
 
 In List, the same emphasis applies to rows in every group, including the
-nested umbrella steps. A related task can appear in another repo's group
+nested umbrella steps. A related task can appear in another project's group
 far down the list, so the legend gives the count and a *next related* key
 (`n`) jumps between highlighted rows.
 
@@ -143,8 +204,8 @@ far down the list, so the legend gives the count and a *next related* key
 
 | State | Shown |
 |---|---|
-| No repo in or under the directory has `.tasks/` | Explains how to set up tracking ("set up tasks here") and names the directory scanned |
+| No directory in or under the scan root has `.tasks/` | Explains how to set up tracking ("set up tasks here") and names the directory scanned |
 | Filters match nothing | "No tasks match", with a *Clear filters* button |
-| `sel` points to a task that's gone (after a Rescan or reload) | Pane: "This task is no longer open (closed, renamed or on another branch)" |
+| `sel` points to a task that's gone (after a Rescan or reload) | Pane: "This task is no longer open (closed, renamed, or its file was removed)" |
 | Server unreachable on Rescan | Error toast; the last snapshot stays visible |
-| Warnings (malformed file, duplicate id, cycle) | Warning badge on the repo in the rail; the list of warnings is shown at the top of the repo's group |
+| Warnings (malformed file, duplicate id, cycle) | Warning badge on the project in the rail; the list of warnings is shown at the top of the project's group |

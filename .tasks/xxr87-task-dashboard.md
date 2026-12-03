@@ -7,7 +7,8 @@ tags: [dashboard]
 
 ## Goal
 A local, read-only web dashboard for `.tasks/`: List, Strata and Task views
-over the repos in the current (or given) directory, with cross-repo deps
+over the projects (directories holding `.tasks/`) in the current (or given)
+directory at any depth, with cross-project deps
 resolved and a light/dark/auto theme. Started with `/tasks:dashboard [dir]`;
 users need only `node` >= 26. Design: `docs/design/dashboard/` (README, fr-dp, pv, ui, data).
 Mockups: https://claude.ai/artifact/KGk1GfX8VHPUTQJ4RbKmHQ
@@ -29,8 +30,13 @@ Mockups: https://claude.ai/artifact/KGk1GfX8VHPUTQJ4RbKmHQ
   List + Strata (columns) + two dependency lists.
 
 ## State
-Design committed. Steps are the milestones in `docs/design/dashboard/pv.md`, one task each, in
-dependency order: Tx08ds → T31vb9 → Tvy7p1 → (Tdfts8, Tp5x8v) → Tv5t86.
+Steps are the milestones in `docs/design/dashboard/pv.md`, one task each, in
+dependency order: Tx08ds (closed) → T31vb9 → Tvy7p1 → (Tdfts8, Tp5x8v) → Tv5t86.
+`dashboard/` exists: Node 26 package, zod schemas as the domain types,
+task-file reader (yaml + zod, mdast), VCS-free scanner (recursive `.tasks/`
+search; git only as an optional name source, ADR 0004), `json` command, Vitest
+suite. Scanning /workspaces (23 projects, 568 tasks) takes ~1.15 s with no
+problems.
 
 ## Next
-Start Tx08ds.
+Start T31vb9.

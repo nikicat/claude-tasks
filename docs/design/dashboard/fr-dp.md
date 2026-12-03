@@ -9,15 +9,15 @@ matrix is **uncoupled**.
 
 | | |
 |---|---|
-| **FR0** | Let a user see and navigate the open tasks of one or many repos, including how they depend on each other |
+| **FR0** | Let a user see and navigate the open tasks of one or many projects, including how they depend on each other |
 | **DP0** | A local, read-only web dashboard that renders one snapshot derived from the `.tasks/` files |
 
 ## Level 1
 
 | FR | Functional requirement | DP | Design parameter | CNs |
 |---|---|---|---|---|
-| FR1 | Acquire task data from the repos | DP1 | **Scanner**: repo discovery plus task file parser, producing a raw snapshot on every page load or Rescan | CN1, CN6, CN8 |
-| FR2 | Resolve the relationships between tasks | DP2 | **Resolver**: ref parser plus an index of tasks by repo and id | CN3 |
+| FR1 | Acquire task data from the projects | DP1 | **Scanner**: project discovery plus task file parser, producing a snapshot on every page load or Rescan | CN1, CN6, CN8 |
+| FR2 | Resolve the relationships between tasks | DP2 | **Resolver**: ref parser plus an index of tasks by project name and id | CN3 |
 | FR3 | Derive planning attributes | DP3 | **Derivations**: pure functions for ready, stratum, rank and related set | CN3 |
 | FR4 | Select which tasks are shown, and which one is focused | DP4 | **View state**: a typed URL search-param schema plus a filter predicate | CN2, CN4 |
 | FR5 | Arrange the shown tasks | DP5 | **Arrangements**: List (grouped) and Strata (indented by stratum) renderers | CN1, CN3 |
@@ -70,11 +70,11 @@ adds an entry above the diagonal:
 
 | FR | | DP | |
 |---|---|---|---|
-| FR1.1 | Find candidate repos | DP1.1 | The scan root is the current directory or the one given to the command (C9). The root itself if it has a `.git` entry, plus a bounded walk below it at depth 1–3 |
-| FR1.2 | Name each repo | DP1.2 | `git remote get-url origin`, normalized to `owner/repo`; the directory name if there's no remote |
-| FR1.3 | Pick one clone per repo name | DP1.3 | The newest `.git/index` mtime wins; the others are listed as `otherClones` |
+| FR1.1 | Find the projects | DP1.1 | The scan root is the current directory or the one given to the command (C9). A recursive `**/.tasks` search at any depth: every directory holding a `.tasks/` directory is a project, nested ones (submodules, vendored copies) included. Hidden directories and `node_modules` are skipped: installed dependencies can carry their own `.tasks/`, and they are not the user's projects |
+| FR1.2 | Name each project | DP1.2 | The directory name, unless an optional name source recognizes the directory. Today's one source, the git adapter, reads the origin remote from git's files and gives a qualified name, `namespace/name`, with the remote's owner as the namespace (ADR 0004) |
+| FR1.3 | Keep every project apart | DP1.3 | Each project is its own entry, identified by its path relative to the scan root. Projects can share a name (a clone and its worktree under the git adapter). Each task records its project |
 | FR1.4 | Read every task in the chosen clones | DP1.4 | Glob `.tasks/*-*.md`; front-matter subset parser; title and section splitter |
-| FR1.5 | Never fail on bad data | DP1.5 | Per-task and per-repo `warnings` lists; the scan never raises for content errors |
+| FR1.5 | Never fail on bad data | DP1.5 | Typed per-task and per-project `problems` lists (data.md). A name source that cannot read its files recognizes nothing, so the project keeps its directory name. The scan never raises for content errors |
 
 ```
         1.1 1.2 1.3 1.4 1.5
@@ -89,8 +89,8 @@ FR1.5    .   .   .   X   X     decoupled
 
 | FR | | DP | |
 |---|---|---|---|
-| FR2.1 | Parse a reference | DP2.1 | Ref grammar `T<id>` / `name#T<id>` / `owner/name#T<id>`, relative to the referring repo (data.md) |
-| FR2.2 | Resolve a ref to a task, or say why not | DP2.2 | Map `repoKey#id → task`; the result is `open`, `missing` or `no-repo` |
+| FR2.1 | Parse a reference | DP2.1 | Ref grammar `T<id>` / `name#T<id>` / `namespace/name#T<id>`, relative to the referring project (data.md) |
+| FR2.2 | Resolve a ref to a task, or say why not | DP2.2 | Map `projectKey#id → task`; the result is `open`, `missing` or `no-project` |
 | FR2.3 | Know what each task blocks | DP2.3 | Reverse adjacency built from `open` dep edges |
 | FR2.4 | Know umbrellas and their steps | DP2.4 | Map from `part of <ref>` targets to their steps |
 
@@ -108,7 +108,7 @@ FR2.4    X   X   .   X     decoupled
 |---|---|---|---|
 | FR3.1 | Tell whether a blocked task can start | DP3.1 | `ready` = `status: blocked` and no `open` deps |
 | FR3.2 | Place each task in dependency order | DP3.2 | `stratum` = longest path over open deps (memoized DFS). Tasks in a cycle (Tarjan SCC) get no stratum, plus a warning |
-| FR3.3 | Order tasks for planning | DP3.3 | `rank` sort key: doing → ready → todo (most dependents first) → blocked; ties by repo, then id |
+| FR3.3 | Order tasks for planning | DP3.3 | `rank` sort key: doing → ready → todo (most dependents first) → blocked; ties by project, then id |
 | FR3.4 | Know which tasks relate to a given one | DP3.4 | Two-way BFS over open edges from a task, returning `{ref, direction, distance}`; distance 1 = direct |
 
 ```
@@ -123,11 +123,11 @@ FR3.4    .   .   .   X     decoupled
 
 | FR | | DP | |
 |---|---|---|---|
-| FR4.1 | Choose the view | DP4.1 | Route: `/` (List), `/strata`, `/t/<owner>/<repo>/<id>` (Task view) |
-| FR4.2 | Scope to one repo | DP4.2 | `repo=` param |
+| FR4.1 | Choose the view | DP4.1 | Route: `/` (List), `/strata`, `/t/<project path>/<id>` (Task view) |
+| FR4.2 | Choose which projects are shown | DP4.2 | A `Visibility` union (all, except, only) from the `show=`/`hide=` params, naming projects by path (ui.md, "Visibility") |
 | FR4.3 | Filter by status, tags, umbrellas, ready | DP4.3 | `status=`, `tag=`, `only=ready\|umbrellas` params; a predicate built from them |
 | FR4.4 | Find by text, or jump by ref | DP4.4 | `q=` param. If `q` parses as a ref (DP2.1) and resolves, Enter opens that task |
-| FR4.5 | Choose the grouping | DP4.5 | `group=repo\|umbrella\|none` (List), `lanes=repo\|umbrella\|none` (Strata) |
+| FR4.5 | Choose the grouping | DP4.5 | `group=project\|umbrella\|none` (List), `lanes=project\|umbrella\|none` (Strata) |
 | FR4.6 | Keep one focused task | DP4.6 | `sel=<repoKey>#<id>` param |
 
 All of these are validated and defaulted by one typed schema (pv.md).
@@ -165,7 +165,7 @@ it.
 |---|---|---|---|
 | FR6.1 | Identify the task | DP6.1 | Header: full ref, title, status chip, tags, `part of` link, file path |
 | FR6.2 | Show its content safely | DP6.2 | Markdown renderer with raw HTML disabled, plus a plugin that links task refs (DP2.1) |
-| FR6.3 | Show its direct relations | DP6.3 | Two lists: *Depends on* (open deps) and *Blocks* (dependents). In the Task view, also the umbrella's other open steps. A "show unresolved refs" toggle lists `missing`/`no-repo` deps |
+| FR6.3 | Show its direct relations | DP6.3 | Two lists: *Depends on* (open deps) and *Blocks* (dependents). In the Task view, also the umbrella's other open steps. A "show unresolved refs" toggle lists `missing`/`no-project` deps |
 | FR6.4 | Give long tasks room | DP6.4 | Two presentations of one component: side pane (`sel=`) and Task view (route `/t/…`); maximize and restore switch the route |
 | FR6.5 | Act on the task outside the dashboard | DP6.5 | Copy ref; open in editor through a URL template (default `vscode://file/{path}`) |
 
@@ -200,7 +200,7 @@ information content was chosen:
 
 | Choice | Rejected | Why the chosen one carries less information |
 |---|---|---|
-| No git beyond the remote name | Deletion history for closed/unknown | One dep state fewer, no git output parsing or caching, no stale-clone cases |
+| No VCS dependency: projects are directories with `.tasks/`, VCS names only through optional name sources (ADR 0004) | Deletion history for closed/unknown; git-based discovery, remotes and branches | One dep state fewer, no subprocesses, works under any VCS or none, no depth limit |
 | Two dep lists in the pane | Neighbourhood graph | No layout, no edges, nothing to keep in sync with the list |
 | One Strata layout | Rows and columns, with a toggle | One renderer and one set of tests |
 | Resolution and derivation in one shared module | Separate server and client implementations | Each rule is written once (R4) |
