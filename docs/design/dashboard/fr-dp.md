@@ -22,23 +22,25 @@ matrix is **uncoupled**.
 | FR4 | Select which tasks are shown, and which one is focused | DP4 | **View state**: a typed URL search-param schema plus a filter predicate | CN2, CN4 |
 | FR5 | Arrange the shown tasks | DP5 | **Arrangements**: List (grouped) and Strata (indented by stratum) renderers | CN1, CN3 |
 | FR6 | Present one task in full | DP6 | **Task pane**: side panel and its maximized form, the Task view | CN5 |
-| FR7 | Adapt the appearance to the user's light/dark preference | DP7 | **Theme system**: semantic color tokens plus an Auto/Light/Dark setting | CN7 |
+| FR7 | Adapt the appearance to the user's light/dark preference | DP7 | **Theme system**: semantic tokens for every visual value, plus an Auto/Light/Dark setting | CN7 |
+| FR8 | Let the user restyle any part of the UI with CSS | DP8 | **Styling contract**: documented tokens and `data-part`/state hooks, app CSS in a cascade layer, and a user stylesheet loaded last | CN9 |
 
 ### Design matrix
 
 ```
-         DP1 DP2 DP3 DP4 DP5 DP6 DP7
-FR1 acq   X   .   .   .   .   .   .
-FR2 res   X   X   .   .   .   .   .
-FR3 der   .   X   X   .   .   .   .
-FR4 sel   .   X   X   X   .   .   .
-FR5 arr   .   .   X   X   X   .   .
-FR6 pane  .   X   .   X   .   X   .
-FR7 theme .   .   .   .   .   .   X
+         DP1 DP2 DP3 DP4 DP5 DP6 DP7 DP8
+FR1 acq   X   .   .   .   .   .   .   .
+FR2 res   X   X   .   .   .   .   .   .
+FR3 der   .   X   X   .   .   .   .   .
+FR4 sel   .   X   X   X   .   .   .   .
+FR5 arr   .   .   X   X   X   .   .   .
+FR6 pane  .   X   .   X   .   X   .   .
+FR7 theme .   .   .   .   .   .   X   .
+FR8 css   .   .   .   .   X   X   X   X
 ```
 
 The matrix is lower-triangular, so the design is **decoupled**. Fix the
-DPs in order DP1 → DP7, which is also the build order in pv.md.
+DPs in order DP1 → DP8, which is also the build order in pv.md.
 
 The off-diagonal entries are:
 
@@ -49,6 +51,8 @@ The off-diagonal entries are:
 - FR5←DP3: stratum, rank and related set. FR5←DP4: the shown set and the
   selection.
 - FR6←DP2: the *Depends on* and *Blocks* lists. FR6←DP4: which task is open.
+- FR8←DP5, DP6: the components emit the `data-part` and state hooks (R5).
+  FR8←DP7: the tokens a user stylesheet overrides.
 
 **Design rules that keep the matrix triangular.** Breaking any of these
 adds an entry above the diagonal:
@@ -56,13 +60,19 @@ adds an entry above the diagonal:
 - **R1:** Derivations (DP3) never read view state (DP4). Filters narrow what
   is *shown*. They never change a task's stratum, rank or ready state, which
   are always computed over all scanned tasks.
-- **R2:** Components take colors only from DP7 tokens. Without this, FR7
-  would depend on DP5 and DP6.
+- **R2:** Components take every visual value (colors, fonts, sizes,
+  spacing, radii, shadows) only from DP7 tokens. Without this, FR7 and FR8
+  would depend on each component's own CSS.
 - **R3:** The theme isn't part of the URL view state (DP4). It is a
   per-browser preference. Without this, FR4 and FR7 would share a DP.
 - **R4:** The scanner (DP1) doesn't resolve refs. Otherwise resolution
   would happen in two places (server and browser), and FR2 would depend on two DPs
   that must agree.
+- **R5:** Components expose themselves to styling only through the DP8 hooks
+  (`data-part` and state attributes), never through their class names, which
+  stay internal. Without this, FR8 would break whenever DP5 or DP6 changes
+  its markup. FR8 still depends on DP5 and DP6 for emitting the hooks, which
+  keeps the matrix triangular.
 
 ## Level 2
 
@@ -179,7 +189,7 @@ level 1's FR6←DP2.
 | FR7.1 | Follow the system by default | DP7.1 | `auto` mode: tokens switch on `prefers-color-scheme` |
 | FR7.2 | Let the user override | DP7.2 | Auto/Light/Dark switch in the header; it sets `data-theme` on `<html>` |
 | FR7.3 | Remember the choice | DP7.3 | `localStorage["tasks.theme"]`, read by an inline script before first paint (no flash). If storage is unavailable, fall back to `auto` |
-| FR7.4 | Switch every visual together | DP7.4 | Semantic CSS variables (`--bg`, `--text`, `--status-blocked`, `--emph-direct` …) defined once per theme. Rule R2 bans raw colors in components |
+| FR7.4 | Switch every visual together | DP7.4 | Semantic CSS variables (`--bg`, `--text`, `--font-body`, `--space-2`, `--radius-row`, `--status-blocked`, `--emph-direct` …) defined once per theme. Rule R2 bans raw visual values in components |
 
 ```
         7.1 7.2 7.3 7.4
@@ -192,6 +202,27 @@ FR7.4    .   .   .   X     not triangular in this column order
 Reordered as DP7.4, DP7.1, DP7.2, DP7.3, the matrix is lower-triangular
 (**decoupled**): define the tokens first, then the modes that pick between
 them.
+
+### FR8 Restyle with CSS → DP8 Styling contract
+
+| FR | | DP | |
+|---|---|---|---|
+| FR8.1 | Change any visual value | DP8.1 | The DP7 tokens are a documented, stable list (ui.md, "Customizing the look") |
+| FR8.2 | Target any part of the UI | DP8.2 | Every component carries `data-part="<name>"`, and its state is in data attributes (`data-status`, `data-emphasis`, `data-selected`, `data-visible`, plus React Aria's own). The list of parts is documented |
+| FR8.3 | Win over the app's styles without `!important` | DP8.3 | All app CSS is in `@layer app`; unlayered user CSS beats any layered rule |
+| FR8.4 | Apply the user's CSS every time | DP8.4 | The server serves `$XDG_CONFIG_HOME/claude-tasks/dashboard.css` (default `~/.config/claude-tasks/dashboard.css`) as `/user.css`, read on each request, and the page links it last. A missing file is an empty stylesheet |
+
+```
+        8.1 8.2 8.3 8.4
+FR8.1    X   .   .   .
+FR8.2    .   X   .   .
+FR8.3    .   .   X   .
+FR8.4    .   .   X   X     decoupled
+```
+
+A user stylesheet can also define a whole theme of its own: tokens under
+`[data-theme=<name>]`. The header switch offers Auto/Light/Dark only; a
+custom theme is applied by the stylesheet's own selectors.
 
 ## Information axiom: choices made
 
@@ -207,4 +238,5 @@ information content was chosen:
 | TypeScript everywhere on Node 26 | Python stdlib server + TS app | One language, one parser, one test runner; `json` can print resolved data |
 | Whole snapshot to the client, derived there | Per-view server endpoints | One API call, one in-memory copy |
 | Scan on page load, plus a Rescan button | Live updates (file watcher + server-sent events) | No watcher thread, no push channel, no version tracking, no reconciling a refresh with what the user is looking at |
+| A user stylesheet over documented tokens and hooks, in the user config directory | Shipping several built-in themes; a settings UI for colors | One mechanism covers every change, and the app keeps a single token set to maintain |
 | All view state in the URL | Component state plus local storage | Back/forward, links and reload/Rescan all keep the user's place with no extra mechanism |

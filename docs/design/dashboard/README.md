@@ -1,6 +1,6 @@
 # Task dashboard: design
 
-Status: draft, rev 16 · 2026-12-02
+Status: draft, rev 17 · 2026-12-02
 Mockups: <https://claude.ai/artifact/KGk1GfX8VHPUTQJ4RbKmHQ>
 
 A local, read-only web viewer for the `.tasks/` files that this plugin
@@ -46,6 +46,7 @@ axioms:
 | CN6 | trust that the view matches the files at the time it was loaded, and refresh it on demand |
 | CN7 | use it comfortably in light or dark surroundings |
 | CN8 | start it with no setup beyond installing the plugin |
+| CN9 | make the dashboard look the way they want, with their own CSS, as in VS Code |
 
 ## Constraints (Cs)
 
@@ -61,7 +62,7 @@ them.
 | C5 | Runs from the plugin as installed from git: no build step and no `npm install` for users. Runtime is `node` ≥ 26 only, with no dependencies installed | plugin distribution, review rev 7 |
 | C6 | The task file format is the skill's (`skills/tasks/SKILL.md`). The dashboard reads it and doesn't extend it | plugin |
 | C7 | Due dates aren't tracked: `due:` is ignored | review rev 3 |
-| C9 | One scan root: the current directory or a directory given explicitly. There is no global default such as `~/src`, and no config file | review rev 6 |
+| C9 | One scan root: the current directory or a directory given explicitly. There is no global default such as `~/src`, and no config file for scan roots (the user stylesheet, FR8, is the only file read from the config directory) | review rev 6 |
 | C8 | No live updates: the snapshot is scanned on page load and on Rescan | review rev 5 |
 
 ## Decisions so far
@@ -81,6 +82,7 @@ them.
 | A missing dep counts as cleared: *ready* = `blocked` and no open deps | No history (C2); unresolved refs can be listed on request |
 | No live updates: scan on load, plus a Rescan button. No watcher, no server-sent events | Review rev 5; removes a whole FR (information axiom) |
 | Light, Dark or Auto theme, **Auto by default**, remembered per browser | Review rev 4 (CN7) |
+| The look is fully customizable with CSS: tokens for every visual value, stable `data-part` and state hooks, app CSS in `@layer app`, and a user stylesheet from `~/.config/claude-tasks/dashboard.css` loaded last | Review rev 17 (CN9, FR8; ui.md "Customizing the look") |
 | TypeScript everywhere on Node 26: React 19 + Vite app, Node server using built-ins only, prebuilt `dist/` committed | Heavy UI vs C5; one language, one parser, one test runner (pv.md) |
 | React Aria Components for all UI primitives; `GridList` + `Virtualizer` for the task rows | Only option covering the selectable, keyboard-navigable, virtualized rows (pv.md § UI components) |
 | Ref resolution and derivation in one shared TS module, used by the browser and by the `json` command | One implementation of each rule (information axiom) |

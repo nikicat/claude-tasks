@@ -175,6 +175,40 @@ far down the list, so the legend gives the count and a *next related* key
   in dark mode, and colors are re-picked for 4.5:1 text contrast on the dark
   surfaces (artboard 4).
 
+## Customizing the look
+
+The look is fully customizable with CSS, as in VS Code (CN9, FR8). The app
+keeps a styling contract that a user stylesheet can rely on.
+
+- **User stylesheet:** `$XDG_CONFIG_HOME/claude-tasks/dashboard.css`
+  (default `~/.config/claude-tasks/dashboard.css`). It applies to every scan,
+  is read again on every page load, and is linked after the app's CSS. A
+  missing file changes nothing.
+- **Tokens:** every visual value is a CSS custom property on `:root`, with
+  dark values under `[data-theme=dark]`. That covers colors (surfaces, text,
+  borders, the accent, each status and each emphasis level), fonts and sizes,
+  spacing, radii and shadows. Overriding a token restyles every part that
+  uses it. The token list is part of the contract and is documented with the
+  app.
+- **Parts and states:** every component carries `data-part`. Examples are
+  `rail`, `rail-row`, `task-row`, `strata-bar`, `lane`, `group-header`,
+  `pane`, `dep-list`, `chip`, `status-icon`, `header` and `theme-switch`. State
+  is in data attributes: `data-status`, `data-emphasis`, `data-selected`,
+  `data-visible`, plus React Aria's own (`data-focused`, `data-hovered`, …).
+  Class names are internal and can change.
+- **Precedence:** all app CSS is in `@layer app`, so any rule in the user
+  stylesheet wins without `!important`.
+- **Themes:** a user stylesheet can define its own theme as tokens under
+  `[data-theme=<name>]` and select it with its own rules. The header switch
+  keeps Auto/Light/Dark.
+
+```css
+/* ~/.config/claude-tasks/dashboard.css */
+:root { --font-body: "IBM Plex Sans"; --radius-row: 0; }
+[data-part="task-row"][data-status="blocked"] { opacity: .7; }
+[data-part="strata-bar"][data-emphasis="direct"] { outline: 2px dashed var(--accent); }
+```
+
 ## Keyboard
 
 | Key | Action |

@@ -61,7 +61,8 @@ dashboard/
 | DP4 View state | **TanStack Router** with hash history. Its root-route loader fetches `/api/snapshot`. *Rescan* (header button, `r`) re-runs the loader and keeps the URL state. `routes/search.ts` defines the search params as a **zod** schema (validation, defaults, stripping defaults out of the URL). `model/filter.ts` builds the predicate, including the `Visibility` union (ui.md, "Visibility") |
 | DP5 Arrangements | `ListView.tsx` and `StrataView.tsx`, both rendering a selectable, keyboard-navigable, virtualized collection of rows with an `emphasis` prop (see § UI components) |
 | DP6 Task pane | `TaskPane.tsx`, which takes `variant="side" \| "page"`. **react-markdown** + **remark-gfm** (raw HTML off) and our own small `remark-task-refs` plugin. A modal dialog holds the pane on narrow screens |
-| DP7 Theme system | `styles/tokens.css`: `:root` holds the light tokens, `[data-theme=dark]` the dark ones, and `@media (prefers-color-scheme: dark)` applies dark under `:root:not([data-theme=light])`. `ThemeSwitch.tsx` is a three-way toggle group. A 6-line inline script in `index.html` applies the stored choice before first paint. Stylelint forbids raw colors outside `tokens.css` (rule R2) |
+| DP7 Theme system | `styles/tokens.css`: `:root` holds the light tokens, `[data-theme=dark]` the dark ones, and `@media (prefers-color-scheme: dark)` applies dark under `:root:not([data-theme=light])`. `ThemeSwitch.tsx` is a three-way toggle group. A 6-line inline script in `index.html` applies the stored choice before first paint. Stylelint forbids raw visual values outside `tokens.css` (rule R2) |
+| DP8 Styling contract | Every component sets `data-part` and its state attributes (rule R5); a test renders each view and checks that every documented part appears. All app CSS is wrapped in `@layer app` (Vite build). `server/http.ts` serves `/user.css` from `$XDG_CONFIG_HOME/claude-tasks/dashboard.css` (empty when missing), and `index.html` links it last |
 
 ## Frontend stack
 
@@ -139,7 +140,7 @@ that rebuild `dist/`.
 | react-aria-components | 1.23.0 | all UI primitives, including the row collections (§ UI components) |
 | react-markdown | 10.1.0 | plus remark-gfm 4.0.1 |
 | vitest | 5.1.2 | plus @testing-library/react 16.3.3 |
-| stylelint | 18.2.0 | rule R2: no raw colors outside `tokens.css` |
+| stylelint | 18.2.0 | rule R2: no raw visual values outside `tokens.css` |
 
 ## Build and distribution (PV-B)
 
@@ -182,7 +183,7 @@ those projects.
 |---|---|
 | PV-T1 `src/server/*.test.ts` | Fixture projects built in temp dirs (`test/fixtures.ts`), with git only where a test needs it: projects at any depth without a VCS, a nested project (submodule), names from the git adapter (clone, worktree, broken `.git`), malformed files, legacy `0007` ids, duplicate ids, a non-task `README.md`. Asserts the snapshot. `src/model/snapshot.test.ts` round-trips it through `encode`, JSON and `decode` |
 | PV-T2 `src/model/*.test.ts` | Parsing, ref forms (relative namespace), dep states, dependents, umbrellas and primary umbrella, ready, strata (chains, diamonds, cycles, self-deps), rank, related (direction, distance) |
-| PV-T3 `src/web/**/*.test.tsx` | Emphasis levels render in List and Strata; keyboard selection; the theme switch sets `data-theme` and persists it; the pane renders no raw HTML from a body containing `<script>` |
+| PV-T3 `src/web/**/*.test.tsx` | Emphasis levels render in List and Strata; keyboard selection; the theme switch sets `data-theme` and persists it; every documented `data-part` renders, and a user stylesheet rule beats an app rule without `!important`; the pane renders no raw HTML from a body containing `<script>` |
 | PV-T4 CI | `tsc --noEmit`, `vitest run`, stylelint, `npm run build` and the `dist/` drift check |
 
 ## Milestones (in DP order)
