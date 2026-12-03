@@ -4,7 +4,7 @@ import { makeFixture } from '../../test/fixtures.ts';
 import { scan } from '../server/scan.ts';
 import { Snapshot } from './snapshot.ts';
 
-const TASK = '---\nstatus: blocked\ndeps: [Tc9wdr, billing#Tm3xaj]\ntags: [backend]\nowner: nb\n---\n# T\n\npart of nb/tasks#Th4tzb\n\n## Goal\nx\n';
+const TASK = '---\nstatus: todo\ndeps: [Tc9wdr, billing#Tm3xaj]\ntags: [backend]\nowner: nb\n---\n# T\n\npart of nb/tasks#Th4tzb\n\n## Goal\nx\n';
 
 describe('Snapshot', () => {
   it('survives a trip through JSON: encode on the server, decode in the browser', async () => {

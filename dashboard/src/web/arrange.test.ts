@@ -1,0 +1,54 @@
+import { describe, expect, it } from 'vitest';
+
+import { graph, UMBRELLA_AND_CHAINS } from '../../test/graphs.ts';
+import { indentSteps, listSections, strataLanes, type Section } from './arrange.ts';
+import { Board } from './board.ts';
+
+const board = new Board(graph(UMBRELLA_AND_CHAINS));
+const all = board.tasks;
+const outline = (sections: Section[]) =>
+  sections.map((s) => [s.key, s.rows.map((r) => `${'.'.repeat(indentSteps(r))}${r.task.task.id}${r.context ? '' : '*'}`)]);
+
+describe('List', () => {
+  it('groups by project in rank order and nests an umbrella\'s steps beneath it, across projects', () => {
+    expect(outline(listSections(board.projects, all, 'project'))).toEqual([
+      ['project:tasks', ['uuuuu', '.sssss', '.vvvvv']],
+      ['project:api', ['aaaaa', 'bbbbb', 'xxxxx', 'yyyyy', 'ccccc']],
+    ]);
+  });
+
+  it('gives a nested step from another project the umbrella\'s project as context, so its ref is qualified', () => {
+    const step = listSections(board.projects, all, 'project')[0]!.rows[1]!;
+    expect(board.refLabel(step.task, step.context)).toBe('api#Tsssss');
+  });
+
+  it('leaves a step at the top of its own project when its umbrella is not shown', () => {
+    const shown = all.filter((t) => t.task.id !== 'uuuuu');
+    expect(outline(listSections(board.projects, shown, 'project'))).toEqual([
+      ['project:tasks', ['vvvvv']],
+      ['project:api', ['aaaaa', 'sssss', 'bbbbb', 'xxxxx', 'yyyyy', 'ccccc']],
+    ]);
+  });
+
+  it('groups by umbrella, with the rest last, and qualifies refs across projects', () => {
+    expect(outline(listSections(board.projects, all, 'umbrella'))).toEqual([
+      ['umbrella:tasks//.tasks/uuuuu-u.md', ['uuuuu*', '.sssss*', '.vvvvv*']],
+      ['no-umbrella', ['aaaaa*', 'bbbbb*', 'xxxxx*', 'yyyyy*', 'ccccc*']],
+    ]);
+  });
+
+  it('reads refs from the one project shown', () => {
+    const shown = all.filter((t) => t.task.project === 'api');
+    expect(outline(listSections(board.projects, shown, 'umbrella'))).toEqual([['no-umbrella', ['aaaaa', 'sssss', 'bbbbb', 'xxxxx', 'yyyyy', 'ccccc']]]);
+  });
+});
+
+describe('Strata', () => {
+  it('orders each lane by stratum, then rank, indents by stratum, and puts cycles in a final lane', () => {
+    expect(outline(strataLanes(board.projects, all))).toEqual([
+      ['project:tasks', ['vvvvv', '.uuuuu']],
+      ['project:api', ['aaaaa', 'sssss', '.bbbbb', '..ccccc']],
+      ['cycle', ['xxxxx*', 'yyyyy*']],
+    ]);
+  });
+});

@@ -31,12 +31,14 @@ Mockups: https://claude.ai/artifact/KGk1GfX8VHPUTQJ4RbKmHQ
 
 ## State
 Steps are the milestones in `docs/design/dashboard/pv.md`, one task each, in
-dependency order: Tx08ds (closed) → T31vb9 → Tvy7p1 → (Tdfts8, Tp5x8v) → Tv5t86.
+dependency order: Tx08ds (closed) → T31vb9 (closed) → Tvy7p1 (closed) → (Tdfts8, Tp5x8v) → Tv5t86.
 `dashboard/` exists: Node 26 package, zod schemas as the domain types,
 task-file reader (yaml + zod, mdast), VCS-free scanner (recursive `.tasks/`
-search; git only as an optional name source, ADR 0004), `json` command, Vitest
-suite. Scanning /workspaces (23 projects, 568 tasks) takes ~1.15 s with no
-problems.
+search; git only as an optional name source, ADR 0004), `json` command printing the resolved `TaskGraph` (resolver, ready, strata,
+rank, related), Vitest suite. Scanning /workspaces (23 projects, 568 tasks) takes ~1.15 s with no
+problems. The server (`[--port N] [DIR]`) serves the web app: List and Strata
+views with URL state, the rail with project visibility, filters, selection
+emphasis and keyboard moves; `npm run dev` for development.
 
 ## Next
-Start T31vb9.
+Start Tdfts8 or Tp5x8v; both are ready.

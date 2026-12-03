@@ -1,18 +1,18 @@
+import { execFileSync } from 'node:child_process';
 import { chmodSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
 import { makeFixture } from '../../test/fixtures.ts';
-import { projectKey } from '../model/project-name.ts';
-import { scan } from './scan.ts';
+import { scan, Scanner } from './scan.ts';
 
 const TASK = '---\nstatus: todo\n---\n# T\n';
 
 describe('scan', () => {
   it('finds every directory with .tasks/ at any depth, without version control', async () => {
     using f = makeFixture([
-      { at: '' },
+      { at: '.' },
       { at: 'a' },
       { at: 'x/y/z/w/deep' },
       { at: 'no-tasks', tasks: null },
@@ -32,7 +32,7 @@ describe('scan', () => {
       { at: 'app/libs/sdk', git: { remote: 'git@github.com:vendor/sdk.git' }, tasks: { 'aaaaa-sdk.md': TASK } },
     ]);
     const snapshot = await scan(f.root);
-    expect(snapshot.projects.map((p) => [p.path, projectKey(p.name)])).toEqual([
+    expect(snapshot.projects.map((p) => [p.path, p.key])).toEqual([
       ['app', 'acme/app'],
       ['app/libs/sdk', 'vendor/sdk'],
     ]);
@@ -54,6 +54,14 @@ describe('scan', () => {
       ['api-pr262', { kind: 'qualified', namespace: 'acme', name: 'api' }],
       ['one/scratch', { kind: 'bare', name: 'scratch' }],
     ]);
+  });
+
+  it('shows a renamed remote on the next scan', async () => {
+    using f = makeFixture([{ at: 'api', git: { remote: 'git@github.com:acme/api.git' } }]);
+    const scanner = new Scanner(f.root);
+    expect((await scanner.scan()).projects.map((p) => p.key)).toEqual(['acme/api']);
+    execFileSync('git', ['remote', 'set-url', 'origin', 'git@github.com:acme/billing-api.git'], { cwd: join(f.root, 'api') });
+    expect((await scanner.scan()).projects.map((p) => p.key)).toEqual(['acme/billing-api']);
   });
 
   it('reads task files in id order and reports files it cannot use', async () => {

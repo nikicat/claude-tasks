@@ -1,28 +1,49 @@
 // A scan covers every project at any depth under one directory: each directory
 // that holds a `.tasks/` directory (docs/design/dashboard/fr-dp.md, DP1.1).
 
-import { glob, readdir, readFile } from 'node:fs/promises';
-import { join, relative } from 'node:path';
+import { glob, readdir } from 'node:fs/promises';
+import { relative } from 'node:path';
 
 import type { AbsolutePath, ProjectPath } from '../model/paths.ts';
-import { projectKey, type ProjectKey } from '../model/project-name.ts';
-import type { Project, ProjectProblem } from '../model/project.ts';
+import { projectKey } from '../model/project-name.ts';
+import { compareProjects, type Project, type ProjectProblem } from '../model/project.ts';
 import type { Snapshot } from '../model/snapshot.ts';
-import { parseTaskFileName, readTask, tasksEntry } from '../model/task-file.ts';
+import { parseTaskFileName, readTask, TaskFileText, tasksEntry } from '../model/task-file.ts';
 import { TASKS_DIR, type Task } from '../model/task.ts';
-import { nameProject } from './name-sources.ts';
+import { FileCache } from './file-cache.ts';
+import { ProjectNamer } from './name-sources.ts';
 import { absolutePath, projectPath } from './paths.ts';
 
 export async function scan(root: AbsolutePath): Promise<Snapshot> {
-  const scanned = await Promise.all((await findProjects(root)).map(scanProject));
-  // A fixed order makes the `json` output the same on every run, so two scans diff cleanly.
-  scanned.sort((a, b) => a.key.localeCompare(b.key) || a.project.path.localeCompare(b.project.path));
-  return {
-    scannedAt: Temporal.Now.instant(),
-    root,
-    projects: scanned.map((s) => s.project),
-    tasks: scanned.flatMap((s) => s.tasks),
-  };
+  return new Scanner(root).scan();
+}
+
+/** A rescan reuses what is unchanged since the last scan (docs/design/dashboard/pv.md, "Server (security)"). */
+export class Scanner {
+  readonly #root: AbsolutePath;
+  readonly #tasks = new FileCache<Task>();
+  readonly #names = new ProjectNamer();
+
+  constructor(root: AbsolutePath) {
+    this.#root = root;
+  }
+
+  async scan(): Promise<Snapshot> {
+    const scanned = await Promise.all((await findProjects(this.#root)).map((p) => this.#scanProject(p)));
+    // A fixed order makes the `json` output the same on every run, so two scans diff cleanly.
+    scanned.sort((a, b) => compareProjects(a.project, b.project));
+    return {
+      scannedAt: Temporal.Now.instant(),
+      root: this.#root,
+      projects: scanned.map((s) => s.project),
+      tasks: scanned.flatMap((s) => s.tasks),
+    };
+  }
+
+  async #scanProject({ path, absolute }: FoundProject): Promise<ScannedProject> {
+    const [name, files] = await Promise.all([this.#names.name(absolute), new TasksDir(path, absolute, this.#tasks).read()]);
+    return { project: { path, name, key: projectKey(name), problems: files.problems }, tasks: files.tasks };
+  }
 }
 
 interface FoundProject {
@@ -42,14 +63,8 @@ async function findProjects(root: AbsolutePath): Promise<FoundProject[]> {
 }
 
 interface ScannedProject {
-  key: ProjectKey;
   project: Project;
   tasks: Task[];
-}
-
-async function scanProject({ path, absolute }: FoundProject): Promise<ScannedProject> {
-  const [name, files] = await Promise.all([nameProject(absolute), new TasksDir(path, absolute).read()]);
-  return { key: projectKey(name), project: { path, name, problems: files.problems }, tasks: files.tasks };
 }
 
 interface TaskFiles {
@@ -62,10 +77,12 @@ type TaskFileOutcome = { kind: 'task'; task: Task } | { kind: 'problem'; problem
 class TasksDir {
   readonly #project: ProjectPath;
   readonly #path: AbsolutePath;
+  readonly #cache: FileCache<Task>;
 
-  constructor(project: ProjectPath, projectAbsolute: AbsolutePath) {
+  constructor(project: ProjectPath, projectAbsolute: AbsolutePath, cache: FileCache<Task>) {
     this.#project = project;
     this.#path = absolutePath(projectAbsolute, TASKS_DIR);
+    this.#cache = cache;
   }
 
   /** Returns the tasks in file name order, and the problems with files that look like tasks but cannot be read as one. */
@@ -83,10 +100,12 @@ class TasksDir {
     if (parsed.kind === 'other') return parsed;
     const file = tasksEntry(name);
     if (parsed.kind === 'bad-id') return { kind: 'problem', problem: { kind: 'bad-task-file', file } };
-    const text = await readFile(join(this.#path, name), 'utf8').catch((error: Error) => error);
-    if (text instanceof Error) {
-      return { kind: 'problem', problem: { kind: 'unreadable-task-file', file, message: text.message } };
+    const task = await this.#cache
+      .read(absolutePath(this.#path, name), (text) => readTask(this.#project, parsed.name, TaskFileText.parse(text)))
+      .catch((error: Error) => error);
+    if (task instanceof Error) {
+      return { kind: 'problem', problem: { kind: 'unreadable-task-file', file, message: task.message } };
     }
-    return { kind: 'task', task: readTask(this.#project, parsed.name, text) };
+    return { kind: 'task', task };
   }
 }

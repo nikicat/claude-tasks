@@ -13,7 +13,9 @@ import { z } from 'zod';
 import type { ProjectPath } from './paths.ts';
 import { RefText, TaskId, type Ref } from './refs.ts';
 import {
+  Markdown,
   parseStatus,
+  PlainText,
   Tag,
   Task,
   TASKS_DIR,
@@ -52,10 +54,14 @@ export function parseTaskFileName(name: string): TaskFileNameParse {
   return { kind: 'task', name: { id: id.data, slug, file: TaskFilePath.parse(`${TASKS_DIR}/${id.data}-${slug}.md`) } };
 }
 
-export function readTask(project: ProjectPath, name: TaskFileName, text: string): Task {
+// The whole text of a task file, front matter included.
+export const TaskFileText = z.string().brand<'TaskFileText'>();
+export type TaskFileText = z.infer<typeof TaskFileText>;
+
+export function readTask(project: ProjectPath, name: TaskFileName, text: TaskFileText): Task {
   const tree = fromMarkdown(text, { extensions: [frontmatter()], mdastExtensions: [frontmatterFromMarkdown()] });
   const frontMatter = tree.children[0]?.type === 'yaml' ? tree.children[0] : null;
-  const header = frontMatter ? readHeader(frontMatter.value) : NO_FRONT_MATTER;
+  const header = frontMatter ? readHeader(frontMatter) : NO_FRONT_MATTER;
   const title = readTitle(tree, name.slug);
   // Input errors were already turned into problems, so a failure here is a bug in this reader.
   return Task.parse({
@@ -94,8 +100,8 @@ function headerWithProblem(problem: TaskProblem): Header {
 
 const NO_FRONT_MATTER = headerWithProblem({ kind: 'no-front-matter' });
 
-function readHeader(source: string): Header {
-  const document = parseDocument(source, { uniqueKeys: true });
+function readHeader(frontMatter: Yaml): Header {
+  const document = parseDocument(frontMatter.value, { uniqueKeys: true });
   if (document.errors.length > 0) {
     return headerWithProblem({ kind: 'bad-front-matter', message: document.errors[0]!.message });
   }
@@ -116,34 +122,42 @@ function readHeader(source: string): Header {
 
 // --- body
 
-function bodyAfter(text: string, frontMatter: Yaml | null): string {
-  return frontMatter ? text.slice(span(frontMatter).end).replace(/^\r?\n/, '') : text;
+function bodyAfter(text: TaskFileText, frontMatter: Yaml | null): Markdown {
+  return Markdown.parse(frontMatter ? text.slice(span(frontMatter).end).replace(/^\r?\n/, '') : text);
+}
+
+function plainText(heading: Heading): PlainText {
+  return PlainText.parse(toString(heading));
 }
 
 // A task without a `#` title is shown under its slug, so it still has a name in every list.
-function readTitle(tree: Root, slug: Slug): { text: string; problems: TaskProblem[] } {
-  const heading = tree.children.find((node) => node.type === 'heading' && node.depth === 1);
+function readTitle(tree: Root, slug: Slug): { text: PlainText; problems: TaskProblem[] } {
+  const heading = tree.children.find((node): node is Heading => node.type === 'heading' && node.depth === 1);
   return heading
-    ? { text: toString(heading), problems: [] }
-    : { text: slug.replaceAll('-', ' '), problems: [{ kind: 'no-title' }] };
+    ? { text: plainText(heading), problems: [] }
+    : { text: PlainText.parse(slug.replaceAll('-', ' ')), problems: [{ kind: 'no-title' }] };
 }
 
-const SECTION_BY_HEADING = new Map<string, SectionName>([
-  ['goal', 'goal'],
-  ['decisions', 'decisions'],
-  ['ruled out', 'ruledOut'],
-  ['state', 'state'],
-  ['next', 'next'],
-]);
+const SECTION_BY_HEADING = new Map<PlainText, SectionName>(
+  (
+    [
+      ['goal', 'goal'],
+      ['decisions', 'decisions'],
+      ['ruled out', 'ruledOut'],
+      ['state', 'state'],
+      ['next', 'next'],
+    ] as const
+  ).map(([heading, name]) => [PlainText.parse(heading), name]),
+);
 
 // A section runs from its `##` heading to the next heading of level 1 or 2.
-function sectionsOf(text: string, tree: Root): TaskInput['sections'] {
+function sectionsOf(text: TaskFileText, tree: Root): TaskInput['sections'] {
   const headings = tree.children.filter((node): node is Heading => node.type === 'heading' && node.depth <= 2);
   return Object.fromEntries(
     headings.flatMap((heading, i) => {
-      const name = heading.depth === 2 ? SECTION_BY_HEADING.get(toString(heading).toLowerCase()) : undefined;
+      const name = heading.depth === 2 ? SECTION_BY_HEADING.get(PlainText.parse(toString(heading).toLowerCase())) : undefined;
       const next = headings[i + 1];
-      const content = text.slice(span(heading).end, next ? span(next).start : text.length).trim();
+      const content = Markdown.parse(text.slice(span(heading).end, next ? span(next).start : text.length).trim());
       return name && content ? [[name, content]] : [];
     }),
   );
@@ -154,9 +168,9 @@ function sectionsOf(text: string, tree: Root): TaskInput['sections'] {
 const PART_OF = /\b[Pp]art of\s+(\S+)/g;
 
 function partOfRefs(tree: Root): Ref[] {
-  const prose: string[] = [];
+  const prose: PlainText[] = [];
   visit(tree, 'text', (node) => {
-    prose.push(node.value);
+    prose.push(PlainText.parse(node.value));
   });
   const tokens = prose.flatMap((value) => Array.from(value.matchAll(PART_OF), (m) => m[1]!.replace(/[.,;:)]+$/, '')));
   return [...new Set(tokens)].flatMap((token) => {

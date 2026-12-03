@@ -1,6 +1,6 @@
 # Task dashboard: design
 
-Status: draft, rev 17 · 2026-12-02
+Status: draft, rev 19 · 2026-12-03
 Mockups: <https://claude.ai/artifact/KGk1GfX8VHPUTQJ4RbKmHQ>
 
 A local, read-only web viewer for the `.tasks/` files that this plugin
@@ -32,7 +32,7 @@ axioms:
 | [pv.md](pv.md) | DP → PV mapping: modules, libraries, build, tests |
 | [ui.md](ui.md) | Views, interactions, keyboard, theme, accessibility |
 | [data.md](data.md) | Input format, snapshot schema, ref grammar, derivation rules |
-| [../../adr/](../../adr/README.md) | Project-wide decisions: domain types (ADR 0001), Temporal for times (ADR 0002), zod schemas define the types (ADR 0003), no VCS dependency (ADR 0004) |
+| [../../adr/](../../adr/README.md) | Project-wide decisions (the ADR index) |
 
 ## Customer needs
 
@@ -71,7 +71,7 @@ them.
 |---|---|
 | One List view plus a Strata view plus a Task view. No board, no global graph, no chain view | Fewer views over one task set (information axiom) |
 | The panel shows dependencies as two lists, *Depends on* and *Blocks*, with no graph | The graph repeated the task and added little |
-| Strata in the columns layout only: one line per task, bar indented by stratum | Compact, and it reads in dependency order |
+| Strata: one line per task, in one lane per project. Rows look like List rows, indented by stratum. Bars and guide lines were tried in rev 19 and dropped | Compact, and it reads in dependency order |
 | Selecting in Strata opens the task in the right pane and highlights its **whole chain**, direct relations more strongly | Review rev 4 |
 | Zod schemas are the single definition of every domain type. `Task` is a fully parsed task file; the server encodes the `Snapshot` and the browser decodes it | Review rev 15, [ADR 0003](../../adr/0003-zod-schemas-define-domain-types.md) |
 | Domain types, not bare primitives: branded identifiers and formats, discriminated unions for states | Review rev 10, [ADR 0001](../../adr/0001-domain-types.md) |
@@ -79,11 +79,12 @@ them.
 | One entity, the project: a directory holding `.tasks/`, found by a recursive search at any depth and identified by its path relative to the scan root. It is named by its directory, or by an optional name source (today: the git remote). No repos, checkouts or branches in the model | Review rev 12–16, [ADR 0004](../../adr/0004-no-vcs-dependency.md) |
 | One visibility mechanism, all in the URL: `show=` (only these) or `hide=` (all except these) by project path; the last URL per scan root is restored on open | Review rev 14 (ui.md, "Visibility") |
 | Libraries for the task file: `yaml` + zod for front matter, mdast (`mdast-util-from-markdown` + front-matter extension) for the body | Review rev 9; a hand-written parser is a home-grown version of what a library does |
-| A missing dep counts as cleared: *ready* = `blocked` and no open deps | No history (C2); unresolved refs can be listed on request |
+| A missing dep counts as cleared: *ready* = `todo` and no open deps | No history (C2); unresolved refs can be listed on request |
+| Blocked is derived from the deps, never a written status; a file saying `blocked` reads as `todo` | Review rev 19, [ADR 0005](../../adr/0005-blocked-is-derived.md) |
 | No live updates: scan on load, plus a Rescan button. No watcher, no server-sent events | Review rev 5; removes a whole FR (information axiom) |
 | Light, Dark or Auto theme, **Auto by default**, remembered per browser | Review rev 4 (CN7) |
 | The look is fully customizable with CSS: tokens for every visual value, stable `data-part` and state hooks, app CSS in `@layer app`, and a user stylesheet from `~/.config/claude-tasks/dashboard.css` loaded last | Review rev 17 (CN9, FR8; ui.md "Customizing the look") |
-| TypeScript everywhere on Node 26: React 19 + Vite app, Node server using built-ins only, prebuilt `dist/` committed | Heavy UI vs C5; one language, one parser, one test runner (pv.md) |
+| TypeScript everywhere on Node 26: React 19 + Vite app, a Node server on `node:http` with its libraries bundled into `dist/server.mjs`, prebuilt `dist/` committed | Heavy UI vs C5; one language, one parser, one test runner (pv.md) |
 | React Aria Components for all UI primitives; `GridList` + `Virtualizer` for the task rows | Only option covering the selectable, keyboard-navigable, virtualized rows (pv.md § UI components) |
 | Ref resolution and derivation in one shared TS module, used by the browser and by the `json` command | One implementation of each rule (information axiom) |
 
@@ -95,14 +96,12 @@ them.
 | Where projects come from | The current directory, or the directory passed to the command, searched recursively for `.tasks/` (rev 16; it was repos 1–3 levels below until then). No `~/src` default |
 | Highlighting in List | Yes: selecting a row in List highlights its chain, exactly as in Strata |
 | A step of two umbrellas | Shown once, under its first `part of` umbrella; the row notes the others (`also part of …`) |
+| Refs when projects share a name (rev 18) | A ref resolves in the referring project first, and otherwise in every project with that key (data.md, "Resolution") |
+| Strata for a task in two projects (rev 18) | Each copy has its own stratum (data.md, "Resolution") |
+| Status filter values (rev 19) | The planning statuses: doing, ready, blocked, other. They match the status shapes and the totals. *Ready to start* became `status=ready`, which covers every task that can start now. The quick filter `only=` has one value left, `umbrellas` |
+| Selection in the URL (rev 19, implementation) | `sel=<project path>/<id>`, as in the Task view's route |
+| Groupings (rev 19) | List groups by Project or Umbrella; Strata always has one lane per project. List's *None* and Strata's lanes by umbrella or none were dropped: Strata shows order within chains, and collapsible project lanes (task Tbwyrd) will let the user narrow Strata to some projects |
 
 ## Open questions
 
-1. **Refs across projects with one name:** when `api#T7kq2x` exists in two
-   visible projects named `acme/api` (a clone and a worktree, say), what does a
-   ref to it resolve to: every visible copy, or
-   one of them (and which)? This decides the *Depends on* and *Blocks* lists
-   and the chain highlighting (task T31vb9).
-2. **Duplicates in Strata:** the same task in two visible projects is two
-   rows. Should their deps be computed once per project, so each copy gets
-   its own stratum from its own files?
+None at the moment.

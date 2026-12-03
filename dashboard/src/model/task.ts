@@ -22,8 +22,13 @@ export type Markdown = z.infer<typeof Markdown>;
 export const PlainText = z.string().brand<'PlainText'>();
 export type PlainText = z.infer<typeof PlainText>;
 
-export const Status = z.enum(['todo', 'doing', 'blocked']);
+// A task's own status. Whether it is blocked is not a property of the task but
+// of its deps, so it is derived, never written (docs/adr/0005-blocked-is-derived.md).
+export const Status = z.enum(['todo', 'doing']);
 export type Status = z.infer<typeof Status>;
+
+// A `blocked` status, written before ADR 0005, reads as todo (docs/adr/0005-blocked-is-derived.md).
+const LEGACY_BLOCKED = 'blocked';
 
 export const StatusField = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('set'), status: Status }),
@@ -34,6 +39,7 @@ export type StatusField = z.infer<typeof StatusField>;
 
 export function parseStatus(asWritten: string | undefined): StatusField {
   if (asWritten === undefined) return { kind: 'missing' };
+  if (asWritten === LEGACY_BLOCKED) return { kind: 'set', status: 'todo' };
   const status = Status.safeParse(asWritten);
   return status.success ? { kind: 'set', status: status.data } : { kind: 'unknown', asWritten };
 }

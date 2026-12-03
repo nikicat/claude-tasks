@@ -2,10 +2,12 @@ import { mkdirSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
+import type { z } from 'zod';
 
 import { makeFixture } from '../../test/fixtures.ts';
-import { gitRemoteName, nameFromRemoteUrl } from './git-remote-name.ts';
-import { absolutePath } from './paths.ts';
+import type { ProjectPath } from '../model/paths.ts';
+import { nameFromRemoteUrl, RemoteUrl } from './git-remote-name.ts';
+import { ProjectNamer } from './name-sources.ts';
 
 describe('nameFromRemoteUrl', () => {
   it.each([
@@ -15,25 +17,33 @@ describe('nameFromRemoteUrl', () => {
     ['ssh://git@host:2222/acme/web.git', 'acme', 'web'],
     ['/srv/git/acme/billing.git\n', 'acme', 'billing'],
   ])('%s', (url, namespace, name) => {
-    expect(nameFromRemoteUrl(url)).toEqual({ kind: 'qualified', namespace, name });
+    expect(nameFromRemoteUrl(RemoteUrl.parse(url))).toEqual({ kind: 'qualified', namespace, name });
   });
 
   it('returns null without an owner/name pair', () => {
-    expect(nameFromRemoteUrl('origin')).toBeNull();
+    expect(nameFromRemoteUrl(RemoteUrl.parse('origin'))).toBeNull();
+  });
+
+  it('reads a remote URL from config without its surrounding space, and nothing else as one', () => {
+    expect(RemoteUrl.parse(' git@github.com:acme/api.git\n')).toBe('git@github.com:acme/api.git');
+    expect(RemoteUrl.safeParse('  ').success).toBe(false);
+    expect(RemoteUrl.safeParse(['a', 'b']).success).toBe(false);
   });
 });
 
-describe('gitRemoteName', () => {
-  it('names a git checkout by its origin, and recognizes nothing else', async () => {
+describe('the git name source', () => {
+  const namer = new ProjectNamer();
+
+  it('names a git checkout by its origin, and leaves any other directory its own name', async () => {
     using f = makeFixture([
       { at: 'api', git: { remote: 'git@github.com:acme/api.git' } },
       { at: 'local', git: {} },
       { at: 'plain' },
     ]);
-    const name = (dir: string) => gitRemoteName.name(absolutePath(f.root, dir));
+    const name = (dir: z.input<typeof ProjectPath>) => namer.name(f.path(dir));
     expect(await name('api')).toEqual({ kind: 'qualified', namespace: 'acme', name: 'api' });
-    expect(await name('local')).toBeNull();
-    expect(await name('plain')).toBeNull();
+    expect(await name('local')).toEqual({ kind: 'bare', name: 'local' });
+    expect(await name('plain')).toEqual({ kind: 'bare', name: 'plain' });
   });
 
   it('reads a linked worktree through the config it shares with its main checkout', async () => {
@@ -43,12 +53,12 @@ describe('gitRemoteName', () => {
     writeFileSync(join(worktreeGitDir, 'commondir'), '../..\n');
     mkdirSync(join(f.root, 'wt'));
     writeFileSync(join(f.root, 'wt/.git'), `gitdir: ${worktreeGitDir}\n`);
-    expect(await gitRemoteName.name(absolutePath(f.root, 'wt'))).toEqual({ kind: 'qualified', namespace: 'acme', name: 'main' });
+    expect(await namer.name(f.path('wt'))).toEqual({ kind: 'qualified', namespace: 'acme', name: 'main' });
   });
 
-  it('recognizes nothing when .git is broken', async () => {
+  it('leaves a project its own name when .git is broken', async () => {
     using f = makeFixture([{ at: 'broken' }]);
     symlinkSync(join(f.root, 'nowhere'), join(f.root, 'broken/.git'));
-    expect(await gitRemoteName.name(absolutePath(f.root, 'broken'))).toBeNull();
+    expect(await namer.name(f.path('broken'))).toEqual({ kind: 'bare', name: 'broken' });
   });
 });

@@ -11,5 +11,6 @@ supersedes it.
 | [0002](0002-temporal-for-time.md) | Times are Temporal values | Accepted |
 | [0003](0003-zod-schemas-define-domain-types.md) | Zod schemas define the domain types | Accepted |
 | [0004](0004-no-vcs-dependency.md) | No dependency on version control | Accepted |
+| [0005](0005-blocked-is-derived.md) | Blocked is derived from the deps, not a status | Accepted |
 
 Dashboard-specific design lives in [`docs/design/dashboard/`](../design/dashboard/README.md).

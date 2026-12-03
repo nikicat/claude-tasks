@@ -10,7 +10,7 @@ All views share one frame:
 ```
 ┌ header: logo · List|Strata · search / jump · Auto|Light|Dark · scanned ⟳ ──┐
 ├ rail ──────┬ main ───────────────────────────────┬ task pane ─────────────┤
-│ projects   │ toolbar: filters · group/lanes      │ ref · actions          │
+│ projects   │ toolbar: filters · group            │ ref · actions          │
 │ quick      │ rows …                              │ title · status · tags  │
 │ filters    │                                     │ Depends on / Blocks    │
 │ tags       │                                     │ body sections          │
@@ -23,7 +23,8 @@ All views share one frame:
   updates.
 - **Rail:** the projects under the heading *Projects*, with open counts and
   an eye toggle on each (see "Projects"), quick filters (*Ready to start*,
-  *Umbrellas*) and tags. Each entry is a filter shortcut.
+  which is `status=ready`, and *Umbrellas*, which is `only=umbrellas`) and
+  tags. Each entry is a filter shortcut.
 - **Task pane:** open when `sel` is set. It closes with ✕ or `Esc`, and
   maximizes into the Task view.
 - **Narrow screens** (< 900 px): the rail becomes a menu button, and the pane
@@ -33,8 +34,8 @@ All views share one frame:
 
 ### List (`/`)
 
-Rows grouped by **Project** (default), **Umbrella** or **None**, in planning
-rank (data.md). A row shows:
+Rows grouped by **Project** (default) or **Umbrella**, in planning rank
+(data.md). A row shows:
 - status shape
 - id
 - title
@@ -42,21 +43,22 @@ rank (data.md). A row shows:
 - `waits on N` / `blocks N`: open relations only
 
 Umbrella rows say `N steps open`. Under Group by Project, the umbrella's steps
-are nested beneath it, with project-qualified ids.
+are nested beneath it. A step from another project shows a ref that
+names its project (data.md, "Ref grammar").
 
 A task that is a step of two umbrellas appears **once**: under its first
 `part of` umbrella (in body order), with an `also part of <ref>` note. The
-same rule applies to Group by Umbrella in List and to umbrella lanes in
-Strata.
+same rule applies to Group by Umbrella.
 
 ### Strata (`/strata`)
 
-One line per task, grouped into **lanes** by Project (default), Umbrella or
-None. Within a lane, rows go by stratum, then rank. The task is a bar
-holding the status shape, id, title and `after <ref>` (its open deps). The
-bar's left edge is indented `stratum × 40 px` and may run past later strata.
-A scale (`0 1 2 3 … stratum →`) and faint guides mark each stratum's start.
-Tasks in a dependency cycle go in a final **Cycle** lane with a warning.
+One line per task, in one **lane** per project. Within a lane, rows go by
+stratum, then rank. A row looks like a List row (status shape, id, title,
+tags, open relations), indented `stratum × 40 px`. The row counts its open
+deps (`waits on N`) but does not name them. The indent places the row after
+them, and selecting it highlights them. A scale (`0 1 2 3 … stratum →`) above
+the rows marks each stratum's indent. Tasks on a dependency cycle, or waiting
+on one, go in a final **Cycle** lane with a warning.
 
 ### Task view (`/t/<project path>/<id>`)
 
@@ -133,19 +135,21 @@ type Visibility =
 This works the same in **List and Strata** (FR5.3, FR6).
 
 1. **Select:** clicking a row (or `Enter` on the focused row) sets
-   `sel=<ref>`. The pane opens, or switches to that task, without changing
-   scroll position.
+   `sel=<project path>/<id>`, the same form as the Task view's route; of two
+   files with one id, the first is selected, as a ref resolves. The pane
+   opens, or switches to that task, without changing scroll position.
 2. **Highlight:** every row is given an emphasis level from the related set
    (data.md, *related*):
 
    | Level | Rows | Look |
    |---|---|---|
-   | selected | the task | 2 px accent ring on its bar |
-   | direct | open deps and dependents at distance 1 | strong tint, plus a label: `needed by selected` / `waits on selected` |
-   | indirect | everything further up or down the chain | light tint, plus a label: `N steps before/after selected` |
+   | selected | the task | a tinted background and an accent outline |
+   | direct | open deps and dependents at distance 1 | strong tint: teal for a dependency, blue for a dependent; screen readers also hear `needed by selected` / `waits on selected` |
+   | indirect | everything further up or down the chain | light tint of the same hue as its side; screen readers also hear `N steps before/after selected` |
    | none | the rest | normal |
 
-   A legend above the rows explains the levels and offers *Clear
+   A legend above the rows explains the levels, with a key and counts for
+   each side (*Depends on*, *Blocks*), and offers *Clear
    selection* (`Esc`).
 3. **Re-select:** clicking a highlighted row makes it the selected one.
    Highlighting follows, and Back returns to the previous selection, since
@@ -184,18 +188,48 @@ keeps a styling contract that a user stylesheet can rely on.
   (default `~/.config/claude-tasks/dashboard.css`). It applies to every scan,
   is read again on every page load, and is linked after the app's CSS. A
   missing file changes nothing.
-- **Tokens:** every visual value is a CSS custom property on `:root`, with
-  dark values under `[data-theme=dark]`. That covers colors (surfaces, text,
+- **Tokens:** every visual value is a CSS custom property on `:root`. Each
+  color token holds its light and dark value in one `light-dark()`, which
+  follows the page's `color-scheme`: the OS preference, or the theme the
+  switch sets with `data-theme=light|dark` on `<html>`. That covers colors (surfaces, text,
   borders, the accent, each status and each emphasis level), fonts and sizes,
   spacing, radii and shadows. Overriding a token restyles every part that
-  uses it. The token list is part of the contract and is documented with the
-  app.
-- **Parts and states:** every component carries `data-part`. Examples are
-  `rail`, `rail-row`, `task-row`, `strata-bar`, `lane`, `group-header`,
-  `pane`, `dep-list`, `chip`, `status-icon`, `header` and `theme-switch`. State
-  is in data attributes: `data-status`, `data-emphasis`, `data-selected`,
-  `data-visible`, plus React Aria's own (`data-focused`, `data-hovered`, …).
-  Class names are internal and can change.
+  uses it. The token list is part of the contract:
+  `dashboard/src/web/styles/tokens.css`.
+- **Parts and states:** every component carries `data-part`, and the app's
+  own CSS selects only on the parts and states listed here. The parts:
+
+  | Where | Parts |
+  |---|---|
+  | Frame | `app`, `header`, `logo`, `view-switch`, `segment`, `search`, `key-hint`, `header-end`, `visibility-note`, `scanned`, `body`, `main`, `rail-frame`, `rail-menu-button`, `rail-modal` |
+  | Rail | `rail`, `rail-section`, `rail-heading`, `rail-row`, `rail-button`, `eye`, `count` |
+  | Toolbar | `toolbar`, `filter-button`, `popover`, `menu-item`, `totals`, `total`, `grouping`, `segmented`, `legend`, `legend-key`, `legend-swatch`, `legend-hidden`, `legend-hint` |
+  | List | `list`, `group`, `group-header`, `group-title`, `group-counts`, `task-row`, `task-id` (holding `ref-project`, such as `billing#`, `ref-id`, such as `T7kq2x`, and `ref-path`, the target's project path (data.md, "Ref grammar")), `task-title`, `relations` |
+  | Strata | `strata`, `strata-frame`, `strata-scale`, `strata-tick`, `strata-axis`, `lane`, `lane-header`, `strata-row` (with the List's row parts inside) |
+  | Shared | `status-icon`, `chip`, `related-label`, `project-name`, `project-namespace`, `project-short-name`, `project-path`, `warning-badge`, `button`, `link-button`, `empty-state`, `loading`, `load-error`, `visually-hidden` (text for screen readers only) |
+  | Later milestones | `pane`, `dep-list`, `theme-switch` |
+
+  State is in data attributes:
+
+  | Attribute | On | Values |
+  |---|---|---|
+  | `data-status` | `task-row`, `strata-row`, `status-icon`, `total`, the rail's ready `count` | `doing`, `ready`, `blocked`, `other` |
+  | `data-status` | `segment` | `active` on the current view (set by the router) |
+  | `data-emphasis` | `task-row`, `strata-row`, `related-label`, `legend-swatch` | `selected`, `direct`, `indirect`, `none` |
+  | `data-emphasis` | `legend-key` | `selected` on the key for the selected task |
+  | `data-direction` | `task-row`, `strata-row`, `legend-key`, `legend-swatch` | `up` for a dependency of the selected task, `down` for a dependent |
+  | `data-umbrella` | `task-row`, `strata-row` | present on an umbrella |
+  | `data-visible` | `rail-row` | `true`, or `false` for a project outside the visible set |
+  | `data-group` | `group`, `lane` | `project`, `umbrella`, `no-umbrella`, `cycle` |
+  | `data-chip` | `chip` | `tag`, `also-part-of`, `missing-projects` |
+  | `data-active` | `filter-button` | present while its filter is set |
+  | `data-fill`, `data-tone` | the shapes inside `logo` | `data-fill` on a filled square, `data-tone="blocked"` on the one in the blocked color |
+  | `data-outline`, `data-dashed` | the shapes inside `status-icon` | `data-outline` on an outlined shape, `data-dashed` on a dashed one |
+
+  React Aria adds its own: `data-selected`, `data-focused`,
+  `data-focus-visible`, `data-focus-within`, `data-hovered` and
+  `data-disabled`. A row's nesting depth or stratum is the custom property
+  `--indent`. Class names are internal and can change.
 - **Precedence:** all app CSS is in `@layer app`, so any rule in the user
   stylesheet wins without `!important`.
 - **Themes:** a user stylesheet can define its own theme as tokens under
@@ -206,7 +240,7 @@ keeps a styling contract that a user stylesheet can rely on.
 /* ~/.config/claude-tasks/dashboard.css */
 :root { --font-body: "IBM Plex Sans"; --radius-row: 0; }
 [data-part="task-row"][data-status="blocked"] { opacity: .7; }
-[data-part="strata-bar"][data-emphasis="direct"] { outline: 2px dashed var(--accent); }
+[data-part="strata-row"][data-emphasis="direct"] { outline: 2px dashed var(--color-accent); }
 ```
 
 ## Keyboard
@@ -216,7 +250,7 @@ keeps a styling contract that a user stylesheet can rely on.
 | `/` | Focus search |
 | `j` / `k` | Next / previous row |
 | `Enter` | Select the focused row; in search, jump to a typed ref |
-| `Esc` | Clear selection / close pane / leave search |
+| `Esc` | In the rail while projects are filtered: back to all projects (see "Visibility"). Elsewhere: clear the selection, which closes the pane. A field, menu or dialog handles its own `Esc` |
 | `o` | Maximize to Task view / restore |
 | `[` / `]` | Previous / next task (pane and Task view) |
 | `g l` / `g s` | Go to List / Strata |
@@ -227,9 +261,12 @@ keeps a styling contract that a user stylesheet can rely on.
 
 ## Accessibility
 
-- Status is shown by **shape and color**: ● doing, ○ todo, ■ blocked,
-  ◆ ready. Emphasis is shown by tint **and** a text label.
-- Rows are links or buttons with visible focus. The rail and the toggles are
+- Status is shown by **shape and color**: ● doing, ○ ready, ■ blocked
+  (derived from the deps, ADR 0005), and a dashed ○ for any other status.
+- Emphasis is shown by tint, with a text label for screen readers (see
+  "Selection and highlighting"). The tints differ in lightness, and the
+  selected row also has an outline.
+- Rows are grid rows with a visible focus outline. The rail and the toggles are
   real buttons with `aria-pressed`. Icon-only buttons have `aria-label`.
 - Text contrast is at least 4.5:1 in both themes, including 11 px labels.
 - With `prefers-reduced-motion`, the pane opens without animation.

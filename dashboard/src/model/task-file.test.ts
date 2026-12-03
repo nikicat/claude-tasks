@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest';
+import type { z } from 'zod';
 
+import { fixtureName } from '../../test/graphs.ts';
 import { ProjectPath } from './paths.ts';
-import { parseTaskFileName, readTask, type TaskFileName } from './task-file.ts';
+import { parseTaskFileName, readTask, TaskFileText, type TaskFileName } from './task-file.ts';
 
 const PROJECT = ProjectPath.parse('api');
-const parsed = parseTaskFileName('7kq2x-fix-login-timeout.md');
-if (parsed.kind !== 'task') throw new Error('fixture name must parse');
-const NAME = parsed.name;
-const read = (text: string, name: TaskFileName = NAME) => readTask(PROJECT, name, text);
-const problems = (text: string) => read(text).problems;
+const NAME = fixtureName('7kq2x-fix-login-timeout.md');
+const read = (text: z.input<typeof TaskFileText>, name: TaskFileName = NAME) => readTask(PROJECT, name, TaskFileText.parse(text));
+const problems = (text: z.input<typeof TaskFileText>) => read(text).problems;
 
 describe('parseTaskFileName', () => {
   it('splits the id from the slug', () => {
@@ -25,11 +25,15 @@ describe('parseTaskFileName', () => {
 });
 
 describe('readTask front matter', () => {
+  it('reads the legacy status blocked as todo, since blocked is derived from the deps', () => {
+    expect(read('---\nstatus: blocked\ndeps: [Tc9wdr]\n---\n# T\n').status).toEqual({ kind: 'set', status: 'todo' });
+  });
+
   it('reads the format from the skill, comments and due included', () => {
     const task = read(
       [
         '---',
-        'status: blocked                 # todo | doing | blocked',
+        'status: doing                   # todo | doing',
         'deps: [Tc9wdr, billing#Tm3xaj]   # optional',
         'due: 2026-11-07              # optional',
         'tags: [backend, "two words"]',
@@ -43,7 +47,7 @@ describe('readTask front matter', () => {
       id: '7kq2x',
       file: '.tasks/7kq2x-fix-login-timeout.md',
       title: 'Fix login timeout',
-      status: { kind: 'set', status: 'blocked' },
+      status: { kind: 'set', status: 'doing' },
       deps: [
         { kind: 'local', id: 'c9wdr' },
         { kind: 'sameNamespace', project: 'billing', id: 'm3xaj' },

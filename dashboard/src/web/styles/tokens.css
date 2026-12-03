@@ -1,0 +1,118 @@
+/*
+ * Every visual value of the dashboard, as a custom property: the styling
+ * contract a user stylesheet overrides (ui.md, "Customizing the look"; rule R2).
+ */
+
+@layer app {
+  :root {
+    color-scheme: light dark;
+
+    /* Surfaces */
+    --color-canvas: light-dark(#f6f6f3, #161615);
+    --color-surface: light-dark(#ffffff, #1f1f1d);
+    --color-sunken: light-dark(#ebeae5, #2a2a27);
+    --color-hover: light-dark(#efeee9, #2a2a27);
+    --color-input: light-dark(#fafaf8, #1a1a18);
+    --color-border: light-dark(#e4e3df, #33322f);
+    --color-border-strong: light-dark(#dcdbd6, #3d3c38);
+
+    /* Text */
+    --color-text: light-dark(#1c1c1a, #ecebe6);
+    --color-text-soft: light-dark(#45443f, #c9c8c1);
+    --color-text-muted: light-dark(#5f5e59, #a3a29b);
+    --color-chip: light-dark(#efeee9, #2a2a27);
+    --color-chip-text: light-dark(#45443f, #c9c8c1);
+
+    /* Accent */
+    --color-accent: light-dark(#2f5fd0, #7aa2f7);
+    --color-accent-strong: light-dark(#1e429f, #a9c1fb);
+    --color-active: light-dark(#e8eefb, #1f2a44);
+
+    /* Warning */
+    --color-warning: light-dark(#b45309, #f0b35d);
+
+    /* Task refs: the project part and the id, muted but told apart */
+    --color-ref-project: light-dark(#6d5a9c, #b3a5dc);
+    --color-ref-id: light-dark(#3a5a9e, #93ade6);
+
+    /* Status shapes */
+    --color-status-doing: light-dark(#2f5fd0, #7aa2f7);
+    --color-status-ready: light-dark(#6b6a65, #9d9c95);
+    --color-status-blocked: light-dark(#c2410c, #f08a5d);
+    --color-status-other: light-dark(#6b6a65, #9d9c95);
+
+    /* Emphasis around the selected task */
+    --color-emphasis-up-direct: light-dark(#d5efe6, #173d35);
+    --color-emphasis-up-indirect: light-dark(#eef8f4, #16261f);
+    --color-emphasis-down-direct: light-dark(#e3ebfb, #22304d);
+    --color-emphasis-down-indirect: light-dark(#f2f5fc, #1c2333);
+    --color-emphasis-text: light-dark(#1e429f, #a9c1fb);
+    --color-selected: light-dark(#e8eefb, #1f2a44);
+
+    /* Type */
+    --font-body: Inter, system-ui, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+    --font-size-xs: 11px;
+    --font-size-sm: 12px;
+    --font-size-md: 13px;
+    --font-size-lg: 15px;
+    --font-weight-normal: 400;
+    --font-weight-medium: 500;
+    --font-weight-semibold: 600;
+    --font-weight-bold: 700;
+    --letter-spacing-heading: 0.06em;
+
+    /* Space */
+    --space-1: 2px;
+    --space-2: 4px;
+    --space-3: 6px;
+    --space-4: 8px;
+    --space-5: 10px;
+    --space-6: 12px;
+    --space-7: 16px;
+    --space-8: 20px;
+
+    /* Sizes */
+    --size-icon: 14px;
+    --size-row: 36px;
+    --size-id: 64px;
+    --size-rail: 232px;
+    --size-search: 520px;
+    --size-search-basis: 280px;
+    --size-title-basis: 180px;
+    --size-popover-min: 180px;
+    --size-logo: 18px;
+    --size-swatch: 12px;
+    --offset-swatch: -2px;
+    --size-relations: 150px;
+    --size-nest-step: 22px;
+    --size-strata-step: 40px;
+    --size-border: 1px;
+    --size-ring: 2px;
+    --size-stroke: 1.6px;
+    --dash-status: 2 2;
+
+    /* Radii */
+    --radius-chip: 4px;
+    --radius-control: 6px;
+    --radius-row: 6px;
+    --radius-group: 10px;
+    --radius-field: calc(var(--radius-control) + var(--space-1));
+
+    /* Shadows */
+    --shadow-segment-on: 0 0 0 var(--size-border) var(--color-border-strong);
+    --shadow-selected: 0 0 0 var(--size-ring) var(--color-accent);
+    --shadow-popover: 0 8px 24px light-dark(rgb(0 0 0 / 0.12), rgb(0 0 0 / 0.5));
+
+    /* Opacity */
+    --opacity-dimmed: 0.55;
+  }
+
+  :root[data-theme='light'] {
+    color-scheme: light;
+  }
+
+  :root[data-theme='dark'] {
+    color-scheme: dark;
+  }
+}

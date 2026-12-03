@@ -116,10 +116,10 @@ FR2.4    X   X   .   X     decoupled
 
 | FR | | DP | |
 |---|---|---|---|
-| FR3.1 | Tell whether a blocked task can start | DP3.1 | `ready` = `status: blocked` and no `open` deps |
-| FR3.2 | Place each task in dependency order | DP3.2 | `stratum` = longest path over open deps (memoized DFS). Tasks in a cycle (Tarjan SCC) get no stratum, plus a warning |
-| FR3.3 | Order tasks for planning | DP3.3 | `rank` sort key: doing → ready → todo (most dependents first) → blocked; ties by project, then id |
-| FR3.4 | Know which tasks relate to a given one | DP3.4 | Two-way BFS over open edges from a task, returning `{ref, direction, distance}`; distance 1 = direct |
+| FR3.1 | Tell whether a task can start | DP3.1 | `planning`, the task's planning status (data.md, "Derived attributes") |
+| FR3.2 | Place each task in dependency order | DP3.2 | `stratum`, the task's place in dependency order (data.md, "Derived attributes") |
+| FR3.3 | Order tasks for planning | DP3.3 | `rank`, the task's position in planning order (data.md, "Derived attributes") |
+| FR3.4 | Know which tasks relate to a given one | DP3.4 | `related`, the tasks up and down the chain from one task (data.md, "Derived attributes") |
 
 ```
         3.1 3.2 3.3 3.4
@@ -135,10 +135,10 @@ FR3.4    .   .   .   X     decoupled
 |---|---|---|---|
 | FR4.1 | Choose the view | DP4.1 | Route: `/` (List), `/strata`, `/t/<project path>/<id>` (Task view) |
 | FR4.2 | Choose which projects are shown | DP4.2 | A `Visibility` union (all, except, only) from the `show=`/`hide=` params, naming projects by path (ui.md, "Visibility") |
-| FR4.3 | Filter by status, tags, umbrellas, ready | DP4.3 | `status=`, `tag=`, `only=ready\|umbrellas` params; a predicate built from them |
+| FR4.3 | Filter by status, tags, umbrellas, ready | DP4.3 | The `status=` param (a planning status, data.md), the `tag=` and `only=umbrellas` params, and a predicate built from them |
 | FR4.4 | Find by text, or jump by ref | DP4.4 | `q=` param. If `q` parses as a ref (DP2.1) and resolves, Enter opens that task |
-| FR4.5 | Choose the grouping | DP4.5 | `group=project\|umbrella\|none` (List), `lanes=project\|umbrella\|none` (Strata) |
-| FR4.6 | Keep one focused task | DP4.6 | `sel=<repoKey>#<id>` param |
+| FR4.5 | Choose the grouping | DP4.5 | `group=project\|umbrella` (List); Strata always has a lane per project |
+| FR4.6 | Keep one focused task | DP4.6 | `sel=<project path>/<id>` param |
 
 All of these are validated and defaulted by one typed schema (pv.md).
 Default values are left out of the URL, so links stay short. The params are
@@ -149,9 +149,9 @@ use of DP2.1, which is level 1's FR4←DP2.
 
 | FR | | DP | |
 |---|---|---|---|
-| FR5.1 | Show tasks as a grouped list | DP5.1 | `groupBy(tasks, group)` → sections of `Row`s in rank order; umbrella groups nest their steps |
-| FR5.2 | Show tasks in dependency order | DP5.2 | Lanes (`lanes` param) of `StrataRow`s, each with a bar indented `stratum × step` and its own line; bars may extend past later strata. Cycle members go in a final "cycle" group |
-| FR5.3 | Show the focused task and its chain | DP5.3 | Each row gets an **emphasis level** from DP3.4 for `sel`: `selected` (ring), `direct` (strong tint plus label "needed by / waits on selected"), `indirect` (light tint plus distance), or `none` |
+| FR5.1 | Show tasks as a grouped list | DP5.1 | Sections of rows in rank order, grouped by project or by umbrella. Under Group by Project, an umbrella's steps are nested beneath it |
+| FR5.2 | Show tasks in dependency order | DP5.2 | One lane per project. Its rows are drawn as in the List and indented by `stratum × step`. Tasks on a cycle, or waiting on one, go in a final Cycle lane |
+| FR5.3 | Show the focused task and its chain | DP5.3 | Each row gets an **emphasis level** from DP3.4 for `sel`: `selected` (tint and outline), `direct` (strong tint plus label "needed by / waits on selected"), `indirect` (light tint plus distance), or `none` |
 | FR5.4 | Stay fast with hundreds of rows | DP5.4 | Row virtualization; derivations memoized per loaded snapshot |
 | FR5.5 | Move through rows from the keyboard | DP5.5 | Roving focus: `j`/`k` move, `Enter` selects, `Esc` clears the selection |
 
@@ -189,7 +189,7 @@ level 1's FR6←DP2.
 | FR7.1 | Follow the system by default | DP7.1 | `auto` mode: tokens switch on `prefers-color-scheme` |
 | FR7.2 | Let the user override | DP7.2 | Auto/Light/Dark switch in the header; it sets `data-theme` on `<html>` |
 | FR7.3 | Remember the choice | DP7.3 | `localStorage["tasks.theme"]`, read by an inline script before first paint (no flash). If storage is unavailable, fall back to `auto` |
-| FR7.4 | Switch every visual together | DP7.4 | Semantic CSS variables (`--bg`, `--text`, `--font-body`, `--space-2`, `--radius-row`, `--status-blocked`, `--emph-direct` …) defined once per theme. Rule R2 bans raw visual values in components |
+| FR7.4 | Switch every visual together | DP7.4 | Semantic CSS custom properties for every visual value. The list is `dashboard/src/web/styles/tokens.css` (ui.md, "Customizing the look"). Rule R2 bans raw visual values in components |
 
 ```
         7.1 7.2 7.3 7.4

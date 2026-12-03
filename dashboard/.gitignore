@@ -1,1 +1,3 @@
 node_modules/
+# Built by `npm run build`; committed with the release (task Tv5t86).
+dist/

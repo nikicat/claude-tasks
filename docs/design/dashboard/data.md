@@ -11,7 +11,7 @@ accept all of `0-9a-z`. A file in `.tasks/` is a task when its name has the form
 and checked against this shape (pv.md):
 
 ```yaml
-status: todo | doing | blocked      # optional; anything else is kept as written
+status: todo | doing               # optional; `blocked` reads as todo (ADR 0005); anything else is kept as written
 deps: [Tc9wdr, billing#Tm3xaj]      # optional list of refs
 tags: [backend]                     # optional list
 due: 2026-11-07                     # ignored (C7)
@@ -47,6 +47,7 @@ R4). The schemas are in `dashboard/src/model/` (`snapshot.ts`, `project.ts`,
   "projects": [{                      // one per directory holding .tasks/, at any depth
     "path": "acme/api",                // relative to root; "." for the root itself
     "name": {"kind": "qualified", "namespace": "acme", "name": "api"},   // or {"kind": "bare", "name": "scratch"}
+    "key": "acme/api",                 // the name as refs write it ("Resolution"); "scratch" for a bare name
     "problems": []                     // bad-task-file, unreadable-task-file
   }],
   "tasks": [{
@@ -90,20 +91,37 @@ Each form resolves relative to the **referring** task's project:
 | `billing#T7kq2x` | `<referring namespace>/billing`; from a project with a bare name, the project whose key is `billing` |
 | `vendor/sdk#T7kq2x` | `vendor/sdk` |
 
-To display a ref, use the shortest form that is unambiguous from the project
-of the task being viewed. In the multi-project List, every ref is
-project-qualified.
+A row shows each ref as read from the project of its group or lane. A task in
+that project shows its short id (`T7kq2x`). A task in another project shows the
+shortest form that resolves to it from there. A group of several projects
+(Group by Umbrella over several projects, or the Cycle lane) has no single
+project to read refs from, so each ref in it names its project in full. When another project
+has the same key as the target's project, the ref alone could mean either. The
+row then also shows the target's project path, as a separate part (`ref-path`,
+ui.md, "Customizing the look").
 
 ## Resolution (DP2.2–2.4)
 
+A ref names a project by its key, and several projects can share one. A ref
+resolves **in the referring project first**: when the referring project has
+the key the ref names (always true for `T7kq2x`), the target is that
+project's task. Otherwise the ref resolves to **every project**
+with that key. Each copy is its own target, listed with its project path.
+Resolution ignores visibility (rule R1). How the pane shows a copy in a hidden
+project is in ui.md, "Visibility".
+
+The dependency graph spans all projects. Each copy of a task is a task of its
+own, with deps from its own file. So each copy has its own dependents,
+stratum, planning status and related set.
+
 | Dep state | Condition |
 |---|---|
-| `open` | A scanned project has the target name and a task with that id |
-| `missing` | A scanned project has the target name but no such task (closed, or a typo; without history these can't be told apart) |
-| `no-project` | No scanned project has that name (it is outside the scan root, or has no `.tasks/`) |
+| `open` | A project the ref resolves to has a task with that id |
+| `missing` | A project with the target key exists, but none the ref resolves to has such a task (closed, or a typo; without history these can't be told apart) |
+| `no-project` | No scanned project has that key (it is outside the scan root, or has no `.tasks/`) |
 
 - **Edges:** an edge *A → B* ("B waits on A") exists for each `open` dep A of
-  B. Only open edges feed dependents, strata, ready and related.
+  B. Only open edges feed dependents, stratum, planning status and related.
 - **Self-deps:** dropped, with a problem.
 - **Duplicate ids** in a project: both tasks are kept and get a problem. The
   scanner keeps both and reports nothing. A ref
@@ -113,21 +131,26 @@ project-qualified.
   normally its steps, but steps come from `partOf`, not from `deps`.
   A task with several `partOf` refs has a **primary umbrella**: the first
   one in body order that resolves. It is grouped under that one only, and
-  the others are listed as `alsoPartOf`.
+  the others are listed in `umbrella.also`.
 
 ## Derived attributes (DP3)
 
 All are computed over **all** scanned tasks, never over the filtered set
 (rule R1).
 
-- **ready** = `status == "blocked"` and the task has no `open` deps. A
-  `missing` dep counts as cleared (README decision).
-- **stratum(t)** = 0 if *t* has no open deps; otherwise 1 + max(stratum(d))
-  over its open deps *d*. Members of a cycle, and tasks that wait on one,
-  have `stratum = null` and go in the Cycle lane.
-- **rank** sorts by status bucket (doing 0, ready 1, todo 2, blocked 3,
-  other 4), then by number of transitive dependents (descending), then project
-  key, then id.
+- **planning** is the task's planning status: `doing`, `ready`, `blocked`
+  or `other`. A `todo` task is `ready` when it has no `open` deps, and
+  `blocked` otherwise. Blocked is never read from the file (ADR 0005). A
+  `missing` dep counts as cleared (README decision). `other` is a missing or
+  unknown status.
+- **stratum** places a task in dependency order. A task with no open deps is
+  `{kind: "placed", level: 0}`. Any other task is placed one level above the
+  highest of its open deps. A task on a dependency cycle, or waiting on one,
+  is `{kind: "stuck-on-cycle"}` and goes in the Cycle lane.
+- **rank** is the task's position in planning order, from 0. Tasks go by
+  planning status (doing, ready, blocked, other), then by number of
+  transitive dependents, most first. Ties go by project key, then project
+  path, then id, then file name.
 - **related(s)** = a BFS from *s* along edges in both directions, giving
   `{task, direction: "up" | "down", distance}`. Distance 1 is *direct*, ≥ 2
   is *indirect*. A task reachable both ways (only possible through a cycle)
@@ -138,6 +161,6 @@ All are computed over **all** scanned tasks, never over the filtered set
 | Stage | Target (300 tasks, 30 projects) |
 |---|---|
 | First scan (recursive search + name sources + parse) | < 1.5 s (measured 1.15 s: 23 projects, 568 tasks, about 13,500 directories) |
-| Rescan (parsed tasks cached by mtime) | < 300 ms |
-| Client resolve + derive | < 20 ms |
+| Rescan (unchanged files reused, as pv.md "Server (security)" says) | < 300 ms (measured 300–330 ms on the same tree, almost all of it the recursive search) |
+| Client resolve + derive | < 20 ms (measured 2–5 ms) |
 | Re-render after Rescan | < 50 ms, scroll and selection kept |

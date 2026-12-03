@@ -3,42 +3,58 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import type { AbsolutePath } from '../src/model/paths.ts';
+import { z } from 'zod';
+
+import { AbsolutePath, ProjectPath } from '../src/model/paths.ts';
+import { tasksEntry, TaskFileText } from '../src/model/task-file.ts';
+import { TASKS_DIR } from '../src/model/task.ts';
+import { RemoteUrl } from '../src/server/git-remote-name.ts';
 import { absolutePath } from '../src/server/paths.ts';
 
-export interface ProjectSpec {
-  // Relative to the fixture root; '' is the root itself.
-  at: string;
-  // Maps a file name in `.tasks/` to its content. Null means the directory has no `.tasks/`.
-  tasks?: Record<string, string> | null;
+const FixtureProject = z.object({
+  // Relative to the fixture root; '.' is the root itself.
+  at: ProjectPath,
+  // Maps a file name in `.tasks/`, a task's or any other, to its text. Null means the
+  // directory has no `.tasks/`.
+  tasks: z.record(z.string(), TaskFileText).nullable().optional(),
   // Makes the directory a git checkout, with an origin remote when one is given.
-  git?: { remote?: string };
-}
+  git: z.object({ remote: RemoteUrl.optional() }).optional(),
+});
+type FixtureProject = z.infer<typeof FixtureProject>;
+export type ProjectSpec = z.input<typeof FixtureProject>;
 
 export interface Fixture extends Disposable {
   root: AbsolutePath;
+  /** Returns the absolute path of a directory given relative to the root. */
+  path(at: z.input<typeof ProjectPath>): AbsolutePath;
 }
 
 /** Creates the projects in a new temporary directory. Disposing the fixture deletes the directory. */
 export function makeFixture(projects: ProjectSpec[]): Fixture {
   const root = absolutePath(mkdtempSync(join(tmpdir(), 'tasks-dashboard-')));
-  for (const spec of projects) makeProject(join(root, spec.at), spec);
-  return { root, [Symbol.dispose]: () => rmSync(root, { recursive: true, force: true }) };
+  const fixture: Fixture = {
+    root,
+    path: (at) => absolutePath(root, ProjectPath.parse(at)),
+    [Symbol.dispose]: () => rmSync(root, { recursive: true, force: true }),
+  };
+  for (const spec of projects.map((p) => FixtureProject.parse(p))) makeProject(fixture.path(spec.at), spec);
+  return fixture;
 }
 
-function makeProject(path: string, spec: ProjectSpec): void {
+function makeProject(path: AbsolutePath, spec: FixtureProject): void {
   mkdirSync(path, { recursive: true });
   if (spec.git) {
     git(path, 'init', '-q', '-b', 'main');
     if (spec.git.remote) git(path, 'remote', 'add', 'origin', spec.git.remote);
   }
   if (spec.tasks !== null) {
-    mkdirSync(join(path, '.tasks'));
-    writeFileSync(join(path, '.tasks', 'README.md'), '# Tasks\n');
-    for (const [name, content] of Object.entries(spec.tasks ?? {})) writeFileSync(join(path, '.tasks', name), content);
+    mkdirSync(join(path, TASKS_DIR));
+    writeFileSync(join(path, tasksEntry('README.md')), '# Tasks\n');
+    for (const [name, text] of Object.entries(spec.tasks ?? {})) writeFileSync(join(path, tasksEntry(name)), text);
   }
 }
 
-function git(cwd: string, ...args: string[]): void {
+// The arguments are git's command line.
+function git(cwd: AbsolutePath, ...args: string[]): void {
   execFileSync('git', args, { cwd, stdio: 'ignore' });
 }
