@@ -116,6 +116,7 @@ The design needs these components:
 | U5 | Modal dialog / drawer | pane and rail on narrow screens |
 | U6 | Tooltips | icon buttons |
 | U7 | Toast | Rescan errors |
+| U8 | Window splitter: drag, arrow keys, Home and End | the rail's edge |
 
 How the candidates cover them (all unstyled and accessible; styling stays
 ours, through tokens):
@@ -124,7 +125,7 @@ ours, through tokens):
 |---|---|---|---|---|---|---|---|---|
 | radix-ui 1.8.1 | ✓ | ✓ | – | – | ✓ | ✓ | ✓ | Combobox (add cmdk 1.1.1); the whole row collection: roving focus, selection, typeahead, ARIA grid semantics, plus TanStack Virtual |
 | @base-ui/react 1.9.0 | ✓ | ✓ | ✓ | – | ✓ | ✓ | ✓ | The row collection, as above |
-| **react-aria-components 1.23.0** | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | None. `GridList` (sections, single selection, keyboard, typeahead) with `Virtualizer` covers U4 |
+| **react-aria-components 1.23.0** | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | The window splitter (U8), built from react-aria's move, hover and focus hooks. `GridList` (sections, single selection, keyboard, typeahead) with `Virtualizer` covers U4 |
 | shadcn 4.23.1 | | | | | | | | Not a library: copy-in styled components on Radix or Base UI plus Tailwind. That would replace our token CSS, and adds nothing for U4 |
 
 **Chosen: React Aria Components** (review rev 8). U4 is the hardest and most central
@@ -156,6 +157,7 @@ that first uses them.
 | mdast-util-from-markdown | 2.1.0 | plus micromark-extension-frontmatter 2.0.0, mdast-util-frontmatter 2.0.1, mdast-util-to-string 4.0.0, unist-util-visit 5.2.0, @types/mdast 4.0.4 |
 | ini | 7.0.0 | the git adapter's config reader (origin URL); plus @types/ini 4.1.1 |
 | react-aria-components | 1.23.0 | all UI primitives, including the row collections (§ UI components) |
+| react-aria | 3.54.0 | the hooks under react-aria-components, used for the rail splitter (U8). Kept at the version that react-aria-components 1.23.0 pins, so only one copy is installed |
 | react-markdown | 10.1.0 | plus remark-gfm 4.0.1. *Later*, with the task pane |
 | vitest | 5.1.2 | plus @testing-library/react 16.3.3 and jsdom 31.0.1 for the component tests |
 | stylelint | 18.2.0 | rule R2: no raw visual values outside `tokens.css`. *Later*, with the theme switch |

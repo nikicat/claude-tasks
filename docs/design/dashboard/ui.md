@@ -24,11 +24,18 @@ All views share one frame:
 - **Rail:** the projects under the heading *Projects*, with open counts and
   an eye toggle on each (see "Projects"), quick filters (*Ready to start*,
   which is `status=ready`, and *Umbrellas*, which is `only=umbrellas`) and
-  tags. Each entry is a filter shortcut.
+  tags. Each entry is a filter shortcut. Its right edge is a splitter
+  (`role="separator"`): drag it, or focus it and use Left/Right to resize the
+  rail, Home/End for the limits, and double-click for the default width.
+  The width is a per-browser preference kept in local storage, like the
+  theme (fr-dp.md, rule R3), so a shared link does not carry it. The default
+  and the limits are the tokens `--size-rail`, `--size-rail-min` and
+  `--size-rail-max`.
 - **Task pane:** open when `sel` is set. It closes with ✕ or `Esc`, and
   maximizes into the Task view.
 - **Narrow screens** (< 900 px): the rail becomes a menu button, and the pane
-  becomes a full-screen dialog.
+  becomes a full-screen dialog. The menu has the default width, not the chosen
+  one.
 
 ## Views
 
@@ -201,7 +208,7 @@ keeps a styling contract that a user stylesheet can rely on.
 
   | Where | Parts |
   |---|---|
-  | Frame | `app`, `header`, `logo`, `view-switch`, `segment`, `search`, `key-hint`, `header-end`, `visibility-note`, `scanned`, `body`, `main`, `rail-frame`, `rail-menu-button`, `rail-modal` |
+  | Frame | `app`, `header`, `logo`, `view-switch`, `segment`, `search`, `key-hint`, `header-end`, `visibility-note`, `scanned`, `body`, `main`, `rail-frame`, `rail-resizer`, `rail-menu-button`, `rail-modal` |
   | Rail | `rail`, `rail-section`, `rail-heading`, `rail-row`, `rail-button`, `eye`, `count` |
   | Toolbar | `toolbar`, `filter-button`, `popover`, `menu-item`, `totals`, `total`, `grouping`, `segmented`, `legend`, `legend-key`, `legend-swatch`, `legend-hidden`, `legend-hint` |
   | List | `list`, `group`, `group-header`, `group-title`, `group-counts`, `task-row`, `task-id` (holding `ref-project`, such as `billing#`, `ref-id`, such as `T7kq2x`, and `ref-path`, the target's project path (data.md, "Ref grammar")), `task-title`, `relations` |
@@ -223,13 +230,16 @@ keeps a styling contract that a user stylesheet can rely on.
   | `data-group` | `group`, `lane` | `project`, `umbrella`, `no-umbrella`, `cycle` |
   | `data-chip` | `chip` | `tag`, `also-part-of`, `missing-projects` |
   | `data-active` | `filter-button` | present while its filter is set |
+  | `data-dragging` | `rail-resizer` | present while it is dragged |
   | `data-fill`, `data-tone` | the shapes inside `logo` | `data-fill` on a filled square, `data-tone="blocked"` on the one in the blocked color |
   | `data-outline`, `data-dashed` | the shapes inside `status-icon` | `data-outline` on an outlined shape, `data-dashed` on a dashed one |
 
   React Aria adds its own: `data-selected`, `data-focused`,
   `data-focus-visible`, `data-focus-within`, `data-hovered` and
   `data-disabled`. A row's nesting depth or stratum is the custom property
-  `--indent`. Class names are internal and can change.
+  `--indent`. The rail's chosen width is the custom property
+  `--rail-width-chosen` on the `body` part. It is absent while the rail has
+  the default width. Class names are internal and can change.
 - **Precedence:** all app CSS is in `@layer app`, so any rule in the user
   stylesheet wins without `!important`.
 - **Themes:** a user stylesheet can define its own theme as tokens under

@@ -91,9 +91,41 @@
   }
 
   [data-part='body'] {
+    --rail-width: clamp(var(--size-rail-min), var(--rail-width-chosen, var(--size-rail)), var(--size-rail-max));
+
+    position: relative;
     display: grid;
-    grid-template-columns: var(--size-rail) minmax(0, 1fr);
+    grid-template-columns: var(--rail-width) minmax(0, 1fr);
     min-height: 0;
+  }
+
+  /* Centered on the line between the rail and the main area. */
+  [data-part='rail-resizer'] {
+    position: absolute;
+    inset-block: 0;
+    left: calc(var(--rail-width) - var(--size-rail-resizer) / 2);
+    z-index: 1;
+    width: var(--size-rail-resizer);
+    cursor: col-resize;
+    touch-action: none;
+
+    &::after {
+      content: '';
+      position: absolute;
+      inset-block: 0;
+      left: calc(50% - var(--size-ring) / 2);
+      width: var(--size-ring);
+    }
+
+    &[data-hovered]::after,
+    &[data-dragging]::after {
+      background: var(--color-border-strong);
+    }
+  }
+
+  :root:has([data-part='rail-resizer'][data-dragging]) {
+    cursor: col-resize;
+    user-select: none;
   }
 
   [data-part='rail-frame'] {
@@ -723,7 +755,8 @@
       grid-template-columns: minmax(0, 1fr);
     }
 
-    [data-part='rail-frame'] {
+    [data-part='rail-frame'],
+    [data-part='rail-resizer'] {
       display: none;
     }
 

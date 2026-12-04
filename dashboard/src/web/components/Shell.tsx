@@ -7,16 +7,19 @@ import { Button, Dialog, DialogTrigger, Input, Label, Modal, SearchField } from 
 import { isShown, NO_SEARCH, SearchText } from '../../model/filter.ts';
 import { useHotkeys } from '../hotkeys.ts';
 import { rememberView, ViewHref } from '../last-view.ts';
+import { railStyle } from '../rail-width.ts';
 import { RowNav, RowNavContext } from '../row-nav.ts';
 import { useSetFilter, useSetSearch, useSetVisibility, useView } from '../use-view.ts';
 import { counted, plural } from '../text.ts';
 import { filterParams, selectionOf, withDefaults } from '../view-search.ts';
 import { Rail } from './Rail.tsx';
+import { RailResizer, useRailSize } from './RailResizer.tsx';
 
 export function Shell() {
   const { board } = useView();
   const [nav] = useState(() => new RowNav());
   const search = useRef<HTMLInputElement>(null);
+  const railSize = useRailSize();
   useHotkeys(nav, search);
 
   const href = useRouterState({ select: (s) => ViewHref.parse(s.location.href) });
@@ -26,10 +29,11 @@ export function Shell() {
     <RowNavContext.Provider value={nav}>
       <div data-part="app">
         <Header searchRef={search} />
-        <div data-part="body">
+        <div data-part="body" style={railStyle(railSize.width)}>
           <aside data-part="rail-frame">
             <Rail />
           </aside>
+          <RailResizer size={railSize} />
           <main data-part="main">
             <Outlet />
           </main>
