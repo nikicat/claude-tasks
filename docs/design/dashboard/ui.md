@@ -268,9 +268,7 @@ keeps a styling contract that a user stylesheet can rely on.
 - **Tokens:** every visual value is a CSS custom property on `:root`. Each
   color token holds its light and dark value in one `light-dark()`, which
   follows the page's `color-scheme`: the OS preference, or the theme the
-  switch sets with `data-theme=light|dark` on `<html>`. That covers colors (surfaces, text,
-  borders, the accent, each status, each emphasis level and the tags), fonts and sizes,
-  spacing, radii and shadows. Overriding a token restyles every part that
+  switch sets with `data-theme=light|dark` on `<html>`. Overriding a token restyles every part that
   uses it. A user stylesheet may give the default widths and the limits of
   the rail and the task pane in any length unit. The token list is part of
   the contract: `dashboard/src/web/styles/tokens.css`.
@@ -281,14 +279,13 @@ keeps a styling contract that a user stylesheet can rely on.
 
   | Where | Parts |
   |---|---|
-  | Frame | `app`, `header`, `logo`, `view-switch`, `segment`, `search`, `key-hint`, `header-end`, `visibility-note`, `scanned`, `body`, `main`, `rail-frame`, `resizer`, `rail-menu-button`, `rail-modal` |
+  | Frame | `app`, `header`, `logo`, `view-switch`, `segment`, `search`, `key-hint`, `header-end`, `visibility-note`, `scanned`, `rescan`, `theme-switch`, `toast-region`, `toast`, `toast-title`, `toast-detail`, `body`, `main`, `rail-frame`, `resizer`, `rail-menu-button`, `rail-modal` |
   | Rail | `rail`, `rail-section`, `rail-heading`, `rail-row`, `rail-button`, `eye`, `count` |
   | Toolbar | `toolbar`, `filter-button`, `popover`, `menu-item`, `totals`, `total`, `grouping`, `segmented`, `legend`, `legend-key`, `legend-swatch`, `legend-hidden`, `legend-hint` |
   | List | `list`, `group`, `group-header`, `group-title`, `group-counts`, `task-row`, `task-id` (holding `ref-project`, such as `billing#`, `ref-id`, such as `T7kq2x`, and `ref-path`, the target's project path (data.md, "Ref grammar")), `task-title`, `relations` |
   | Strata | `strata`, `strata-frame`, `strata-scale`, `strata-tick`, `strata-axis`, `lane`, `lane-header`, `lane-toggle` (a project lane's heading, with `aria-expanded`), `strata-row` (with the List's row parts inside) |
   | Shared | `status-icon`, `chip`, `related-label`, `project-name`, `project-namespace`, `project-short-name`, `project-path`, `warning-badge`, `button`, `link-button`, `empty-state`, `loading`, `load-error`, `visually-hidden` (text for screen readers only) |
   | Pane and Task view | `pane`, `pane-bar`, `pane-actions`, `pane-position` (Task view), `pane-heading`, `pane-title`, `pane-chips`, `pane-path`, `pane-main` and `pane-relations` (Task view), `dep-list`, `dep-heading`, `dep-rows`, `dep-row`, `dep-title`, `dep-note`, `pane-umbrella`, `task-link`, `task-body` (the task's Markdown), `icon`, `pane-modal`, `pane-dialog` |
-  | Later milestones | `theme-switch` |
 
   State is in data attributes, and in `aria-pressed` on toggles:
 
@@ -307,13 +304,14 @@ keeps a styling contract that a user stylesheet can rely on.
   | `data-resolved` | `task-link` | `false` on a ref in the body that names no open task |
   | `data-group` | `group`, `lane` | `project`, `umbrella`, `no-umbrella`, `cycle` |
   | `data-collapsed` | `lane` | `true` on a folded lane |
+  | `data-pending` | `rescan` | present while a Rescan loads |
   | `data-chip` | `chip` | `tag`, `also-part-of`, `missing-projects`, and in the pane `status` and `part-of` |
   | `data-tag` | `chip` of a tag | the tag's name |
   | `data-active` | `filter-button` | present while its filter is set |
   | `aria-pressed` | `rail-button`, a tag `chip` in a row or in the pane | `true` while its filter is set, `false` otherwise |
   | `data-panel` | `resizer` | `rail`, `pane`: the panel the splitter resizes |
   | `data-dragging` | `resizer` | present while it is dragged |
-  | `data-fill`, `data-tone` | the shapes inside `logo` | `data-fill` on a filled square, `data-tone="blocked"` on the one in the blocked color |
+  | `data-fill`, `data-tone` | the shapes inside `logo`, and `data-fill` inside the Auto `segment` of `theme-switch` | `data-fill` on a filled shape, `data-tone="blocked"` on the logo's square in the blocked color |
   | `data-outline`, `data-dashed` | the shapes inside `status-icon` | `data-outline` on an outlined shape, `data-dashed` on a dashed one |
 
   React Aria adds its own: `data-selected`, `data-focused`,

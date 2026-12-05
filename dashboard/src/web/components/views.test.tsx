@@ -11,30 +11,31 @@ import { makeRouter } from '../app.tsx';
 import { Board } from '../board.ts';
 import type { ListedView } from '../listed-view.ts';
 import { PANE, PanelWidth } from '../panel-width.ts';
-import { BoardSource } from '../snapshot-source.ts';
+import { BoardSource, type LoadBoard } from '../snapshot-source.ts';
+import { storedTheme } from '../theme.ts';
+import themeScript from '../public/theme.js?raw';
 import { tagStyle } from '../tag-colors.ts';
 import { TASK_ROUTE } from '../task-nav.ts';
 import { ROW_LISTS } from './RowList.tsx';
 
 // a <- b <- c in acme/api, b also waited on by d in acme/web; z unrelated.
-const board = new Board(
-  graph({
-    api: {
-      name: 'acme/api',
-      tasks: {
-        'aaaaa-a.md': task('doing', [], '', ['backend']),
-        'bbbbb-b.md': task(
-          'todo',
-          ['Taaaaa', 'Tqqqqq'],
-          '## Goal\nAfter Taaaaa, see web#Tddddd; `Tzzzzz` is code.\n\n<script>window.hacked = true</script>\n\n<b>raw</b> text\n',
-        ),
-        'ccccc-c.md': task('todo', ['Tbbbbb']),
-        'zzzzz-z.md': task('todo'),
-      },
+const PROJECTS = {
+  api: {
+    name: 'acme/api',
+    tasks: {
+      'aaaaa-a.md': task('doing', [], '', ['backend']),
+      'bbbbb-b.md': task(
+        'todo',
+        ['Taaaaa', 'Tqqqqq'],
+        '## Goal\nAfter Taaaaa, see web#Tddddd; `Tzzzzz` is code.\n\n<script>window.hacked = true</script>\n\n<b>raw</b> text\n',
+      ),
+      'ccccc-c.md': task('todo', ['Tbbbbb']),
+      'zzzzz-z.md': task('todo'),
     },
-    web: { name: 'acme/web', tasks: { 'ddddd-d.md': task('todo', ['api#Tbbbbb']) } },
-  }),
-);
+  },
+  web: { name: 'acme/web', tasks: { 'ddddd-d.md': task('todo', ['api#Tbbbbb']) } },
+};
+const board = new Board(graph(PROJECTS));
 
 // The virtualizer lays out only what fits in its viewport; jsdom has no layout, so give it one.
 beforeAll(() => {
@@ -49,6 +50,7 @@ afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
   localStorage.clear();
+  delete document.documentElement.dataset.theme;
 });
 
 // A scan whose root directory is itself a project, whose path is `.`.
@@ -57,9 +59,9 @@ const rootBoard = new Board(graph({ '.': { name: 'scratch', tasks: { 'aaaaa-a.md
 const pane = () => document.querySelector<HTMLElement>('[data-part=pane]')!;
 
 /** Renders the dashboard at the URL, after the URLs in `before`, and waits for the rows of a listed view or for the Task view. */
-async function open(url: string, { on = board, before = [] }: { on?: Board; before?: string[] } = {}) {
+async function open(url: string, { on = board, before = [], load }: { on?: Board; before?: string[]; load?: LoadBoard } = {}) {
   const history = createMemoryHistory({ initialEntries: [...before, url], initialIndex: before.length });
-  const router = makeRouter(new BoardSource(Promise.resolve(on)), history);
+  const router = makeRouter(new BoardSource(Promise.resolve(on), load), history);
   await router.load();
   render(<RouterProvider router={router} />);
   if (router.state.matches.some((m) => m.routeId === TASK_ROUTE)) await waitFor(() => expect(pane()).toBeTruthy());
@@ -427,9 +429,62 @@ describe('Strata', () => {
   });
 });
 
+describe('Theme', () => {
+  const segment = (name: string) => within(document.querySelector<HTMLElement>('[data-part=theme-switch]')!).getByRole('radio', { name });
+
+  it('sets data-theme on the page and keeps the choice, and Auto clears both', async () => {
+    const user = userEvent.setup();
+    await open('/');
+    expect(segment('Auto').getAttribute('aria-checked')).toBe('true');
+    await user.click(segment('Dark'));
+    expect(document.documentElement.dataset.theme).toBe('dark');
+    expect(storedTheme.get()).toBe('dark');
+    await user.click(segment('Auto'));
+    expect(document.documentElement.dataset.theme).toBeUndefined();
+    expect(storedTheme.get()).toBeNull();
+  });
+
+  it('applies the stored theme before the app loads', async () => {
+    storedTheme.set('light');
+    new Function(themeScript)();
+    expect(document.documentElement.dataset.theme).toBe('light');
+    await open('/');
+    expect(segment('Light').getAttribute('aria-checked')).toBe('true');
+  });
+});
+
+describe('Rescan', () => {
+  // The same board with one more task in acme/api.
+  const rescanned = new Board(graph({ ...PROJECTS, api: { ...PROJECTS.api, tasks: { ...PROJECTS.api.tasks, 'eeeee-e.md': task('todo') } } }));
+
+  it('reloads the board on r and on the button, keeping the URL', async () => {
+    const user = userEvent.setup();
+    const load = vi.fn(() => Promise.resolve(rescanned));
+    const { history } = await open('/strata?sel=api%2Fbbbbb', { load });
+    expect(rows('strata').Teeeee).toBeUndefined();
+    await user.keyboard('r');
+    await waitFor(() => expect(rows('strata').Teeeee).toBeTruthy());
+    expect(href(history)).toBe('/strata?sel=api%2Fbbbbb');
+    expect(rows('strata').Tbbbbb!.dataset.emphasis).toBe('selected');
+    await user.click(screen.getByRole('button', { name: 'Rescan' }));
+    await waitFor(() => expect(load).toHaveBeenCalledTimes(2));
+  });
+
+  it('keeps the last board and shows a toast when the server is unreachable', async () => {
+    const user = userEvent.setup();
+    await open('/strata', { load: () => Promise.reject(new Error('Failed to fetch')) });
+    await user.keyboard('r');
+    const toast = await screen.findByRole('alertdialog');
+    expect(toast.textContent).toContain('Rescan failed');
+    expect(toast.textContent).toContain('Failed to fetch');
+    expect(toast.closest('[data-part=toast]')?.parentElement?.closest('[data-part=toast-region]')).toBeTruthy();
+    expect(rows('strata').Taaaaa).toBeTruthy();
+  });
+});
+
 describe('styling contract', () => {
   const partsOnPage = () => new Set([...document.querySelectorAll<HTMLElement>('[data-part]')].map((e) => e.dataset.part));
-  const COMMON = ['app', 'header', 'view-switch', 'search', 'rail', 'resizer', 'rail-row', 'rail-button', 'eye', 'toolbar', 'legend', 'status-icon', 'related-label'];
+  const COMMON = ['app', 'header', 'view-switch', 'search', 'theme-switch', 'scanned', 'rescan', 'rail', 'resizer', 'rail-row', 'rail-button', 'eye', 'toolbar', 'legend', 'status-icon', 'related-label'];
 
   const PANE_PARTS = ['pane', 'pane-bar', 'pane-actions', 'pane-heading', 'pane-title', 'pane-chips', 'pane-path', 'dep-list', 'dep-heading', 'dep-rows', 'dep-row', 'task-body', 'task-link'];
 

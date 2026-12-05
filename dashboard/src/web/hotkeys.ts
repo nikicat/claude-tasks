@@ -36,8 +36,12 @@ export type HotkeyAction =
   | { kind: 'step'; step: 1 | -1 }
   | { kind: 'copy-ref' }
   | { kind: 'show-all-projects' }
+  | { kind: 'rescan' }
   | { kind: 'start-chord' }
   | { kind: 'go'; to: ViewPath };
+
+// The keys that the page also shows as hints, beside the controls they press.
+export const HINTED_KEYS = { search: '/', rescan: 'r' } as const;
 
 // `g` then `l` or `s` goes to List or Strata, within this many milliseconds.
 export const CHORD_MS = 1000;
@@ -53,7 +57,7 @@ export function keyAction({ key, modified, target }: KeyPress, { chordPending, o
   const to = chordPending ? CHORD_TARGETS.get(key) : undefined;
   if (to) return { kind: 'go', to };
   switch (key) {
-    case '/':
+    case HINTED_KEYS.search:
       return { kind: 'focus-search' };
     case 'j':
       return { kind: 'move', step: 1 };
@@ -65,6 +69,8 @@ export function keyAction({ key, modified, target }: KeyPress, { chordPending, o
       return { kind: 'move-related', step: -1 };
     case 'g':
       return { kind: 'start-chord' };
+    case HINTED_KEYS.rescan:
+      return { kind: 'rescan' };
     case 'Escape':
       // Esc in the rail goes back to all projects (ui.md, "Visibility").
       if (projectsFiltered && target === 'rail') return { kind: 'show-all-projects' };
@@ -93,7 +99,7 @@ export function keyTargetOf(target: EventTarget | null): KeyTarget {
  * Sets up the page's keys. They run in the capture phase, before the row grid,
  * which would otherwise take letters and Esc for itself.
  */
-export function useHotkeys(nav: RowNav, taskNav: TaskNav, searchRef: React.RefObject<HTMLInputElement | null>): void {
+export function useHotkeys(nav: RowNav, taskNav: TaskNav, searchRef: React.RefObject<HTMLInputElement | null>, rescan: () => void): void {
   const navigate = useNavigate();
   const setVisibility = useSetVisibility();
   const { visibility } = useView();
@@ -118,6 +124,8 @@ export function useHotkeys(nav: RowNav, taskNav: TaskNav, searchRef: React.RefOb
           return taskNav.copyRef();
         case 'show-all-projects':
           return setVisibility({ kind: 'all' });
+        case 'rescan':
+          return rescan();
         case 'start-chord':
           chordAt = Date.now();
           return;
@@ -136,5 +144,5 @@ export function useHotkeys(nav: RowNav, taskNav: TaskNav, searchRef: React.RefOb
     };
     window.addEventListener('keydown', onKey, { capture: true });
     return () => window.removeEventListener('keydown', onKey, { capture: true });
-  }, [nav, taskNav, navigate, setVisibility, searchRef, projectsFiltered]);
+  }, [nav, taskNav, navigate, setVisibility, searchRef, rescan, projectsFiltered]);
 }

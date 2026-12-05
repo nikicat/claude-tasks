@@ -14,7 +14,7 @@ resolved and derived snapshot for Claude.
 
 ```
 dashboard/
-  package.json  package-lock.json  tsconfig.json  vite.config.ts  vitest.config.ts
+  package.json  package-lock.json  tsconfig.json  vite.config.ts  vitest.config.ts  stylelint.config.js
   src/
     model/              # pure, shared by server and browser
       paths.ts          # AbsolutePath, ProjectPath
@@ -40,7 +40,7 @@ dashboard/
       paths.ts          # AbsolutePath and ProjectPath from Node paths
       http.ts           # static files + /api/snapshot + /user.css, Host check
     web/                # browser only
-      index.html        # links tokens, app CSS, then /user.css
+      index.html        # runs public/theme.js, then links tokens, app CSS and /user.css
       main.tsx          # Temporal polyfill when missing, then the app
       app.tsx           # router: root route (loader, search schema), List and Strata routes (PV4)
       view-search.ts    # URL search params: one zod schema reads and writes them (PV4)
@@ -57,8 +57,11 @@ dashboard/
       panel-width.ts    # the chosen widths of the rail and the pane, and their bounds from the tokens
       stored.ts         # a value kept in localStorage, read through its codec
       aria.ts           # helpers over React Aria's types
-      text.ts           # English text for counts
+      text.ts           # English text for counts and errors
       snapshot-source.ts  # fetch, decode, resolve and derive
+      rescan.ts         # reload the board, keep the view, report a failure (ui.md, "Layout")
+      theme.ts          # the Auto/Light/Dark choice (PV7)
+      public/theme.js   # applies the stored theme before first paint (PV7.3)
       last-view.ts      # last URL per scan root (localStorage)
       components/       # React components of the views and the frame (PV5–PV7)
       styles/tokens.css # every visual value; light-dark() colors (PV7.4)
@@ -83,7 +86,7 @@ dashboard/
 | DP4 View state | **TanStack Router** with hash history and code-defined routes (`web/app.tsx`). The root route loads the board once per page load, and *Rescan* reloads it. `web/view-search.ts` holds the search params as one **zod** codec. `model/filter.ts` holds the task filter and the `Visibility` union |
 | DP5 Arrangements | `web/arrange.ts` turns the shown tasks into List sections or Strata lanes. `ListView.tsx` and `StrataView.tsx` render them through `RowList.tsx`: one React Aria `GridList` in a `Virtualizer`, whose single selection is the URL's `sel`. The page-wide keymap is `web/hotkeys.ts`, and `web/row-nav.ts` moves the grid's focus |
 | DP6 Task pane | `TaskPane.tsx`, with a side and a page variant that the route chooses. **react-markdown** + **remark-gfm** (raw HTML off) and our own small remark plugins (`web/markdown.ts`): one links task refs, one drops the title heading that the pane shows on its own. A modal dialog holds the pane on narrow screens |
-| DP7 Theme system | `styles/tokens.css` (ui.md, "Customizing the look"). `ThemeSwitch.tsx` is a three-way toggle group. An inline script in `index.html` applies the stored choice before first paint. Stylelint forbids raw visual values outside `tokens.css` (rule R2) |
+| DP7 Theme system | `styles/tokens.css` (ui.md, "Customizing the look"). `ThemeSwitch.tsx` is a three-way toggle group. `web/theme.ts` keeps the choice, and `web/public/theme.js` applies it before first paint (fr-dp.md, DP7.3). `stylelint.config.js`, run by `npm run lint:css`, forbids raw visual values outside `tokens.css` (rule R2) |
 | DP8 Styling contract | Every component sets `data-part` and its state attributes (rule R5), and the app's own CSS selects on them as ui.md, "Customizing the look" says, so the hooks cannot drift from what the app styles. A test opens each view with a task open, and checks that the main parts of each view are rendered (`views.test.tsx`). All app CSS is wrapped in `@layer app`. `server/http.ts` serves the user stylesheet as `/user.css` (FR8.4), and `index.html` links it last |
 
 ## Frontend stack
@@ -145,8 +148,7 @@ doesn't matter on localhost.
 
 These are the latest releases as of 2026-12-02. They are pinned exactly in
 `package.json` with a committed lockfile. Upgrades are deliberate commits
-that rebuild `dist/`. The rows marked *later* are added with the milestone
-that first uses them.
+that rebuild `dist/`.
 
 | Package | Version | Note |
 |---|---|---|
@@ -166,7 +168,7 @@ that first uses them.
 | react-aria | 3.54.0 | the hooks under react-aria-components, used for the splitters (U8). Kept at the version that react-aria-components 1.23.0 pins, so only one copy is installed |
 | react-markdown | 10.1.0 | plus remark-gfm 4.0.1 and mdast-util-find-and-replace 3.0.5, for the task pane's body |
 | vitest | 5.1.2 | plus @testing-library/react 16.3.3, @testing-library/user-event 14.6.14 and jsdom 31.0.1 for the component tests |
-| stylelint | 18.2.0 | rule R2: no raw visual values outside `tokens.css`. *Later*, with the theme switch |
+| stylelint | 18.2.0 | the lint for rule R2 (DP7) |
 
 ## Build and distribution (PV-B)
 
@@ -216,7 +218,7 @@ those projects.
 |---|---|
 | PV-T1 `src/server/*.test.ts` | Fixture projects built in temp dirs (`test/fixtures.ts`), with git only where a test needs it: projects at any depth without a VCS, a nested project (submodule), names from the git adapter (clone, worktree, broken `.git`), malformed files, legacy `0007` ids, duplicate ids, a non-task `README.md`. Asserts the snapshot. `src/model/snapshot.test.ts` round-trips it through `encode`, JSON and `decode` |
 | PV-T2 `src/model/*.test.ts` | Parsing, ref forms (relative namespace), dep states, dependents, umbrellas and primary umbrella, planning status, strata (chains, diamonds, cycles, self-deps), rank, related (direction, distance) |
-| PV-T3 `src/web/**/*.test.ts` and `*.test.tsx` | List sections and Strata lanes (`arrange`), ref labels (`board`), emphasis levels, the keymap (`hotkeys`) and the URL codec (`view-search`). The views render emphasis in List and Strata, select through the URL, and render the parts that DP8's test checks. The pane shows the relations, links refs in prose but not in code (`markdown`), renders no raw HTML from a body containing `<script>`, and maximizes through the route. Later milestones add: the theme switch sets `data-theme` and persists it, and a user stylesheet rule beats an app rule without `!important` |
+| PV-T3 `src/web/**/*.test.ts` and `*.test.tsx` | List sections and Strata lanes (`arrange`), ref labels (`board`), emphasis levels, the keymap (`hotkeys`) and the URL codec (`view-search`). The views render emphasis in List and Strata, select through the URL, and render the parts that DP8's test checks. The pane shows the relations, links refs in prose but not in code (`markdown`), renders no raw HTML from a body containing `<script>`, and maximizes through the route. The theme switch sets `data-theme` and persists it, and the stored theme is applied before the app loads. Rescan keeps the URL, and an unreachable server leaves the last board and a toast. That a user stylesheet rule beats an app rule without `!important` is checked by hand in a browser, because jsdom has no cascade layers |
 | PV-T4 CI | `tsc --noEmit`, `vitest run`, stylelint, `npm run build` and the `dist/` drift check |
 
 ## Milestones (in DP order)

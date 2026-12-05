@@ -34,8 +34,10 @@
   [data-part='visually-hidden'],
   [data-part='related-label'] {
     position: absolute;
+    /* stylelint-disable unit-allowed-list -- the standard visually hidden size, not a visual value */
     width: 1px;
     height: 1px;
+    /* stylelint-enable unit-allowed-list */
     overflow: hidden;
     clip-path: inset(50%);
     white-space: nowrap;
@@ -174,7 +176,8 @@
   [data-part='button'],
   [data-part='filter-button'],
   [data-part='total'],
-  [data-part='rail-menu-button'] {
+  [data-part='rail-menu-button'],
+  [data-part='rescan'] {
     display: inline-flex;
     align-items: center;
     gap: var(--space-3);
@@ -227,7 +230,8 @@
   }
 
   [data-part='view-switch'],
-  [data-part='segmented'] {
+  [data-part='segmented'],
+  [data-part='theme-switch'] {
     display: inline-flex;
     gap: var(--space-1);
     padding: var(--space-1);
@@ -254,6 +258,19 @@
       background: var(--color-surface);
       color: var(--color-text);
       box-shadow: var(--shadow-segment-on);
+    }
+  }
+
+  /* Auto, Light and Dark (ui.md, "Theme"). */
+  [data-part='theme-switch'] [data-part='segment'] {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding-inline: var(--space-3);
+
+    [data-fill] {
+      fill: currentcolor;
+      stroke: none;
     }
   }
 
@@ -314,8 +331,10 @@
 
   /* Tag colors (ui.md, "Tag colors") */
   [data-chip='tag'] {
+    /* stylelint-disable function-disallowed-list -- each chip derives its colors from tokens and its own hue, and a token on :root cannot hold that hue */
     background: var(--tag-color, oklch(from var(--color-tag-other) l c var(--tag-hue)));
     color: var(--tag-text-color, oklch(from var(--color-tag-other-text) l c var(--tag-hue)));
+    /* stylelint-enable function-disallowed-list */
 
     &[data-tag='bug'] {
       --tag-color: var(--color-tag-1);
@@ -373,13 +392,58 @@
     font-size: var(--font-size-xs);
   }
 
+  /* Rescan (ui.md, "Layout"). */
+  [data-part='rescan'][data-pending] svg {
+    animation: rescan-turn var(--duration-spin) linear infinite;
+  }
+
+  @keyframes rescan-turn {
+    to {
+      rotate: 1turn;
+    }
+  }
+
+  /* Rescan failures (ui.md, "Empty and error states"). */
+  [data-part='toast-region'] {
+    position: fixed;
+    right: var(--space-7);
+    bottom: var(--space-7);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+  }
+
+  [data-part='toast'],
   [data-part='popover'] {
-    min-width: var(--size-popover-min);
-    padding: var(--space-2);
     border: var(--size-border) solid var(--color-border-strong);
     border-radius: var(--radius-control);
     background: var(--color-surface);
     box-shadow: var(--shadow-popover);
+  }
+
+  [data-part='toast'] {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-5);
+    max-width: var(--size-toast-max);
+    padding: var(--space-5) var(--space-6);
+
+    [data-part='toast-title'] {
+      display: block;
+      color: var(--color-warning);
+      font-weight: var(--font-weight-medium);
+    }
+
+    [data-part='toast-detail'] {
+      display: block;
+      color: var(--color-text-soft);
+      font-size: var(--font-size-sm);
+    }
+  }
+
+  [data-part='popover'] {
+    min-width: var(--size-popover-min);
+    padding: var(--space-2);
     outline: none;
   }
 
@@ -940,6 +1004,8 @@
   }
 
   [data-part='eye'] svg,
+  [data-part='theme-switch'] svg,
+  [data-part='rescan'] svg,
   [data-part='icon'] {
     width: var(--size-icon);
     height: var(--size-icon);
@@ -1159,6 +1225,7 @@
 
   /* Narrow screens: the rail becomes a menu (ui.md, "Layout"). */
 
+  /* stylelint-disable-next-line unit-allowed-list -- a media query cannot read a token */
   @media (width < 900px) {
     [data-part='body'] {
       grid-template-columns: minmax(0, 1fr);

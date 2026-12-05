@@ -1,7 +1,7 @@
 // What every part of the page reads: the board, the view state from the URL,
 // and what follows from them.
 
-import { getRouteApi, useNavigate } from '@tanstack/react-router';
+import { getRouteApi, rootRouteId, useNavigate } from '@tanstack/react-router';
 import { createContext, useCallback, useMemo } from 'react';
 
 import { againstScan, isShown, matchesFilter, type TaskFilter, type Visibility } from '../model/filter.ts';
@@ -12,7 +12,7 @@ import { Highlight } from './emphasis.ts';
 import { useProvided } from './provided.ts';
 import { filterOf, filterParams, patchSearch, visibilityOf, visibilityParams, type UrlOnlySearch, type ViewSearch } from './view-search.ts';
 
-const root = getRouteApi('__root__');
+export const rootRoute = getRouteApi(rootRouteId);
 
 export interface View {
   board: Board;
@@ -37,8 +37,8 @@ export const useView = (): View => useProvided(ViewContext);
 
 /** Computes the view over every scanned task. The page computes it once, in Shell, and shares it through ViewContext (fr-dp.md, DP5.4). */
 export function useViewState(): View {
-  const { board } = root.useLoaderData();
-  const search = root.useSearch();
+  const { board } = rootRoute.useLoaderData();
+  const search = rootRoute.useSearch();
   const { show, hide, status, tag, only, q, sel } = search;
   const filter = useMemo(() => filterOf({ status, tag, only, q }), [status, tag, only, q]);
   const visibilityPart = useMemo(() => {

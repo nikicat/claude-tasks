@@ -61,8 +61,9 @@ adds an entry above the diagonal:
   is *shown*. They never change a task's stratum, rank or ready state, which
   are always computed over all scanned tasks.
 - **R2:** Components take every visual value (colors, fonts, sizes,
-  spacing, radii, shadows) only from DP7 tokens. Without this, FR7 and FR8
-  would depend on each component's own CSS.
+  spacing, radii, shadows, opacity, durations) only from DP7 tokens. Layout
+  units (`%`, `fr`, `ch`, viewport units) and turns are not visual values.
+  Without this, FR7 and FR8 would depend on each component's own CSS.
 - **R3:** The theme isn't part of the URL view state (DP4). It is a
   per-browser preference. Without this, FR4 and FR7 would share a DP.
 - **R4:** The scanner (DP1) doesn't resolve refs. Otherwise resolution
@@ -188,7 +189,7 @@ level 1's FR6←DP2.
 |---|---|---|---|
 | FR7.1 | Follow the system by default | DP7.1 | `auto` mode: tokens switch on `prefers-color-scheme` |
 | FR7.2 | Let the user override | DP7.2 | Auto/Light/Dark switch in the header; it sets `data-theme` on `<html>` |
-| FR7.3 | Remember the choice | DP7.3 | `localStorage["tasks.theme"]`, read by an inline script before first paint (no flash). If storage is unavailable, fall back to `auto` |
+| FR7.3 | Remember the choice | DP7.3 | Per-browser local storage, read before first paint (no flash) by a blocking script in the page's head. The script is a file because the CSP allows no inline script (pv.md, "Server (security)"). If storage is unavailable, fall back to `auto` |
 | FR7.4 | Switch every visual together | DP7.4 | Semantic CSS custom properties for every visual value. The list is `dashboard/src/web/styles/tokens.css` (ui.md, "Customizing the look"). Rule R2 bans raw visual values in components |
 
 ```

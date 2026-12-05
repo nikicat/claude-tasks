@@ -1,5 +1,5 @@
 import { useMemo, type ReactNode } from 'react';
-import { Button, Menu, MenuItem, MenuTrigger, Popover, ToggleButton, ToggleButtonGroup } from 'react-aria-components';
+import { Button, Menu, MenuItem, MenuTrigger, Popover, ToggleButton } from 'react-aria-components';
 
 import { onlyStatus, tagCounts, toggleOnlyStatus } from '../../model/filter.ts';
 import { PlanningStatus } from '../../model/task-graph.ts';
@@ -7,6 +7,7 @@ import { Tag } from '../../model/task.ts';
 import { selectedKeys } from '../aria.ts';
 import { Grouping } from '../view-search.ts';
 import { useSetFilter, useSetSearch, useView } from '../use-view.ts';
+import { Segmented } from './Segmented.tsx';
 import { StatusIcon } from './StatusIcon.tsx';
 
 const GROUPING_LABELS: Record<Grouping, string> = { project: 'Project', umbrella: 'Umbrella' };
@@ -107,23 +108,14 @@ export function GroupingSwitch() {
   return (
     <div data-part="grouping">
       <span id="group-label">Group</span>
-      <ToggleButtonGroup
+      <Segmented
         data-part="segmented"
         aria-labelledby="group-label"
-        selectionMode="single"
-        disallowEmptySelection
-        selectedKeys={[search.group]}
-        onSelectionChange={(keys) => {
-          const [key] = selectedKeys(keys);
-          if (key !== undefined) setSearch({ group: Grouping.parse(key) });
-        }}
-      >
-        {Grouping.options.map((g) => (
-          <ToggleButton key={g} id={g} data-part="segment">
-            {GROUPING_LABELS[g]}
-          </ToggleButton>
-        ))}
-      </ToggleButtonGroup>
+        options={Grouping.options}
+        selected={search.group}
+        onChange={(group) => setSearch({ group })}
+        segment={(group) => ({ children: GROUPING_LABELS[group] })}
+      />
     </div>
   );
 }

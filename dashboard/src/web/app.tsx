@@ -1,7 +1,7 @@
 // The view state lives in the URL (fr-dp.md, DP4), through TanStack Router with
 // hash history (pv.md, "DP → PV").
 
-import { createHashHistory, createRootRoute, createRoute, createRouter, RouterProvider, type RouterHistory } from '@tanstack/react-router';
+import { createHashHistory, createRootRouteWithContext, createRoute, createRouter, RouterProvider, type RouterHistory } from '@tanstack/react-router';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 
@@ -13,19 +13,20 @@ import { VIEW_PATHS } from './listed-view.ts';
 import { TASK_ROUTE } from './task-nav.ts';
 import { BoardSource, loadBoard } from './snapshot-source.ts';
 import { restoreLastView } from './last-view.ts';
+import { errorText } from './text.ts';
 import { decodeSearch, parseSearch, Selection, stringifySearch } from './view-search.ts';
 
 export function makeRouter(source: BoardSource, history: RouterHistory = createHashHistory()) {
-  const rootRoute = createRootRoute({
+  const rootRoute = createRootRouteWithContext<RouterContext>()({
     validateSearch: decodeSearch,
-    loader: async () => ({ board: await source.next() }),
-    // Loaded once per page load (pv.md, "DP → PV", DP4).
+    loader: async ({ context }) => ({ board: await context.source.next() }),
+    // Loaded once per page load, and again on Rescan (pv.md, "DP → PV", DP4).
     staleTime: Infinity,
     component: Shell,
     pendingComponent: () => <p data-part="loading">Scanning…</p>,
     errorComponent: ({ error }) => (
       <p data-part="load-error" role="alert">
-        Could not load the tasks: {error instanceof Error ? error.message : String(error)}
+        Could not load the tasks: {errorText(error)}
       </p>
     ),
   });
@@ -44,10 +45,15 @@ export function makeRouter(source: BoardSource, history: RouterHistory = createH
   return createRouter({
     routeTree: rootRoute.addChildren([listRoute, strataRoute, taskRoute]),
     history,
+    context: { source },
     parseSearch,
     stringifySearch,
     defaultPendingMs: 0,
   });
+}
+
+export interface RouterContext {
+  source: BoardSource;
 }
 
 export type AppRouter = ReturnType<typeof makeRouter>;

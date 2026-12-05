@@ -156,6 +156,7 @@
     --size-title-basis: 180px;
     --size-popover-min: 180px;
     --size-rail-modal-max: 85vw;
+    --size-toast-max: 360px;
     --size-logo: 18px;
     --size-swatch: 12px;
     --offset-swatch: -2px;
@@ -186,6 +187,9 @@
 
     /* Opacity */
     --opacity-dimmed: 0.55;
+
+    /* Motion */
+    --duration-spin: 1s;
   }
 
   :root[data-theme='light'] {

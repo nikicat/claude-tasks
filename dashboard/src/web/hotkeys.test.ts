@@ -23,6 +23,7 @@ describe('keyAction', () => {
     expect(keyAction(press('k'), state())).toEqual({ kind: 'move', step: -1 });
     expect(keyAction(press('n'), state())).toEqual({ kind: 'move-related', step: 1 });
     expect(keyAction(press('N'), state())).toEqual({ kind: 'move-related', step: -1 });
+    expect(keyAction(press('r'), state())).toEqual({ kind: 'rescan' });
     expect(keyAction(press('x'), state())).toBeNull();
   });
 

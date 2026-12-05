@@ -11,17 +11,28 @@ export async function loadBoard(): Promise<Board> {
   return new Board(buildTaskGraph(Snapshot.decode(await response.json())));
 }
 
-export class BoardSource {
-  #first: Promise<Board> | null;
+export type LoadBoard = () => Promise<Board>;
 
-  constructor(first: Promise<Board>) {
-    this.#first = first;
+// A Rescan loads its board before the router asks for one, so a failed Rescan
+// keeps the last board (ui.md, "Empty and error states").
+export class BoardSource {
+  #next: Promise<Board> | null;
+  readonly #load: LoadBoard;
+
+  constructor(first: Promise<Board>, load: LoadBoard = loadBoard) {
+    this.#next = first;
+    this.#load = load;
   }
 
-  /** Returns the board loaded ahead of time on the first call, and a freshly loaded board on every later call. */
+  /** Returns the board loaded ahead of time, by the constructor or by reload, and a freshly loaded board when there is none. */
   next(): Promise<Board> {
-    const first = this.#first;
-    this.#first = null;
-    return first ?? loadBoard();
+    const next = this.#next;
+    this.#next = null;
+    return next ?? this.#load();
+  }
+
+  /** Loads a board for the next call to `BoardSource.next`. Errors when the server is unreachable or answers with an error. */
+  async reload(): Promise<void> {
+    this.#next = Promise.resolve(await this.#load());
   }
 }
