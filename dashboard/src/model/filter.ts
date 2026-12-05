@@ -22,7 +22,8 @@ export const NO_SEARCH = SearchText.parse('');
 // An empty list of statuses or tags does not filter.
 export const TaskFilter = z.object({
   statuses: z.array(PlanningStatus),
-  // A task with any of the tags is kept.
+  // A task is kept only when it has every one of the tags
+  // (docs/design/dashboard/ui.md, "Tag filter").
   tags: z.array(Tag),
   only: QuickFilter.optional(),
   text: SearchText,
@@ -32,7 +33,7 @@ export type TaskFilter = z.infer<typeof TaskFilter>;
 export function matchesFilter(filter: TaskFilter, resolved: ResolvedTask, projectKey: ProjectKey): boolean {
   const { task } = resolved;
   if (filter.statuses.length > 0 && !filter.statuses.includes(resolved.planning)) return false;
-  if (filter.tags.length > 0 && !task.tags.some((t) => filter.tags.includes(t))) return false;
+  if (!filter.tags.every((t) => task.tags.includes(t))) return false;
   if (filter.only === 'umbrellas' && !isUmbrella(resolved)) return false;
   const needle = filter.text.trim().toLowerCase();
   if (needle === '') return true;
@@ -50,6 +51,36 @@ export function toggleOnlyStatus(filter: TaskFilter, status: PlanningStatus): Ta
   return { ...filter, statuses: onlyStatus(filter, status) ? [] : [status] };
 }
 
+/** Checks whether the filter keeps only umbrellas. */
+export function onlyUmbrellas(filter: TaskFilter): boolean {
+  return filter.only === 'umbrellas';
+}
+
+/** Returns the filter that keeps only umbrellas, or every task when the filter already keeps only umbrellas. */
+export function toggleOnlyUmbrellas(filter: TaskFilter): TaskFilter {
+  return { ...filter, only: onlyUmbrellas(filter) ? undefined : 'umbrellas' };
+}
+
+/**
+ * Returns the filter after a plain click on the given tag in the rail
+ * (docs/design/dashboard/ui.md, "Layout").
+ */
+export function keepOnlyTag(filter: TaskFilter, tag: Tag): TaskFilter {
+  return { ...filter, tags: [tag] };
+}
+
+export function hasTag(filter: TaskFilter, tag: Tag): boolean {
+  return filter.tags.includes(tag);
+}
+
+/**
+ * Returns the filter after a tag chip or a Ctrl/⌘-click on a rail tag toggles the given tag
+ * (docs/design/dashboard/ui.md, "Tag filter" and "Layout").
+ */
+export function toggleTag(filter: TaskFilter, tag: Tag): TaskFilter {
+  return { ...filter, tags: toggled(filter.tags, tag) };
+}
+
 export interface TagCount {
   tag: Tag;
   count: number;
@@ -61,7 +92,7 @@ export function tagCounts(tasks: ResolvedTask[]): TagCount[] {
   return [...byTag].map(([tag, all]) => ({ tag, count: all.length })).sort((a, b) => a.tag.localeCompare(b.tag));
 }
 
-export function toggled<T>(items: T[], item: T): T[] {
+function toggled<T>(items: T[], item: T): T[] {
   return items.includes(item) ? items.filter((i) => i !== item) : [...items, item];
 }
 
@@ -110,6 +141,11 @@ export function againstScan(visibility: Visibility, projects: Project[]): Scanne
 export function toggleEye(visibility: Visibility, project: ProjectPath): Visibility {
   const kind = visibility.kind === 'only' ? 'only' : 'except';
   return narrowed(kind, toggled(listedPaths(visibility), project));
+}
+
+/** Returns the visibility after a plain click on the given project's rail row (docs/design/dashboard/ui.md, "Visibility", rail actions). */
+export function showOnly(project: ProjectPath): Visibility {
+  return { kind: 'only', shown: [project] };
 }
 
 /** Returns the visibility after a Ctrl/⌘-click on the given project's rail row (docs/design/dashboard/ui.md, "Visibility", rail actions). */

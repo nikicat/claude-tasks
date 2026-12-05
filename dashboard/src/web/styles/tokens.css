@@ -179,6 +179,9 @@
     --shadow-segment-on: 0 0 0 var(--size-border) var(--color-border-strong);
     --shadow-selected: 0 0 0 var(--size-ring) var(--color-accent);
     --shadow-popover: 0 8px 24px light-dark(rgb(0 0 0 / 0.12), rgb(0 0 0 / 0.5));
+    --shadow-pressed: inset 0 0 0 var(--size-ring) currentColor;
+    --shadow-swatch: inset 0 0 0 var(--size-border) var(--color-border);
+    --shadow-row-selected: inset 0 0 0 var(--size-border) var(--color-accent);
 
     /* Opacity */
     --opacity-dimmed: 0.55;

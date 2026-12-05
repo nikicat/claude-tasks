@@ -2,6 +2,7 @@
 
 import { createMemoryHistory, RouterProvider, type RouterHistory } from '@tanstack/react-router';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { userEvent } from '@testing-library/user-event';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { graph, task } from '../../../test/graphs.ts';
@@ -151,6 +152,38 @@ describe('List', () => {
   });
 });
 
+describe('Tag chips', () => {
+  const chipIn = (row: HTMLElement) => row.querySelector<HTMLElement>('[data-chip=tag]')!;
+
+  it('toggles its tag in the filter from a row, and leaves the selection alone', async () => {
+    const user = userEvent.setup();
+    const { history } = await open('/?sel=api%2Fbbbbb');
+    await user.click(chipIn(rows('list').Taaaaa!));
+    await waitFor(() => expect(history.location.search).toBe('?tag=backend&sel=api%2Fbbbbb'));
+    expect(chipIn(rows('list').Taaaaa!).getAttribute('aria-pressed')).toBe('true');
+    await user.click(chipIn(rows('list').Taaaaa!));
+    await waitFor(() => expect(history.location.search).toBe('?sel=api%2Fbbbbb'));
+  });
+
+  it('is reached with Right from its row, and toggles its tag with Enter', async () => {
+    const user = userEvent.setup();
+    const { history } = await open('/');
+    const row = rows('list').Taaaaa!;
+    await act(async () => row.focus());
+    await user.keyboard('{ArrowRight}');
+    expect(document.activeElement).toBe(chipIn(row));
+    await user.keyboard('{Enter}');
+    await waitFor(() => expect(history.location.search).toBe('?tag=backend'));
+  });
+
+  it('toggles its tag from the pane', async () => {
+    const user = userEvent.setup();
+    const { history } = await open('/?sel=api%2Faaaaa');
+    await user.click(chipIn(pane()));
+    await waitFor(() => expect(history.location.search).toBe('?tag=backend&sel=api%2Faaaaa'));
+  });
+});
+
 describe('Task pane', () => {
   it('shows the selected task with its open deps and dependents', async () => {
     await open('/?sel=api%2Fbbbbb');
@@ -210,17 +243,15 @@ describe('Task pane', () => {
   });
 
   it('stores no width when Up or Down is pressed on its splitter', async () => {
+    const user = userEvent.setup();
     await open('/?sel=api%2Fbbbbb');
     const splitter = screen.getByRole('separator', { name: 'Resize selected task' });
     // jsdom loads no stylesheet, so the splitter gets its tokens inline.
     splitter.style.setProperty(PANE.tokens.preset, '440px');
     splitter.style.setProperty(PANE.tokens.min, '320px');
     splitter.style.setProperty(PANE.tokens.max, '720px');
-    await act(async () => {
-      splitter.focus();
-      fireEvent.keyDown(splitter, { key: 'ArrowUp' });
-      fireEvent.keyUp(splitter, { key: 'ArrowUp' });
-    });
+    await act(async () => splitter.focus());
+    await user.keyboard('{ArrowUp}');
     expect(PANE.stored.get()).toBeNull();
   });
 
@@ -267,6 +298,33 @@ describe('Rail', () => {
     button.focus();
     await act(async () => fireEvent.keyDown(button, { key: 'Escape' }));
     await waitFor(() => expect(history.location.search).toBe('?sel=api%2Fbbbbb'));
+  });
+});
+
+describe('Rail tags', () => {
+  const tagged = new Board(graph({ '.': { name: 'scratch', tasks: { 'aaaaa-a.md': task('todo', [], '', ['x']), 'bbbbb-b.md': task('todo', [], '', ['x', 'y']) } } }));
+  const railTag = (tag: string) => [...document.querySelectorAll<HTMLElement>('[data-part=rail] [data-part=rail-button]')].find((b) => b.querySelector(`[data-tag=${tag}]`))!;
+
+  it('filters by the clicked tag alone', async () => {
+    const user = userEvent.setup();
+    const { history } = await open('/?tag=x', { on: tagged });
+    await user.click(railTag('y'));
+    await waitFor(() => expect(history.location.search).toBe('?tag=y'));
+    await user.click(railTag('y'));
+    expect(history.location.search).toBe('?tag=y');
+  });
+
+  it('adds or removes the tag on a Ctrl or ⌘ click', async () => {
+    const user = userEvent.setup();
+    const { history } = await open('/?tag=y', { on: tagged });
+    await user.keyboard('{Control>}');
+    await user.click(railTag('x'));
+    await user.keyboard('{/Control}');
+    await waitFor(() => expect(history.location.search).toBe('?tag=y&tag=x'));
+    await user.keyboard('{Meta>}');
+    await user.click(railTag('y'));
+    await user.keyboard('{/Meta}');
+    await waitFor(() => expect(history.location.search).toBe('?tag=x'));
   });
 });
 

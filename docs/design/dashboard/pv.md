@@ -165,7 +165,7 @@ that first uses them.
 | react-aria-components | 1.23.0 | all UI primitives, including the row collections (§ UI components) |
 | react-aria | 3.54.0 | the hooks under react-aria-components, used for the splitters (U8). Kept at the version that react-aria-components 1.23.0 pins, so only one copy is installed |
 | react-markdown | 10.1.0 | plus remark-gfm 4.0.1 and mdast-util-find-and-replace 3.0.5, for the task pane's body |
-| vitest | 5.1.2 | plus @testing-library/react 16.3.3 and jsdom 31.0.1 for the component tests |
+| vitest | 5.1.2 | plus @testing-library/react 16.3.3, @testing-library/user-event 14.6.14 and jsdom 31.0.1 for the component tests |
 | stylelint | 18.2.0 | rule R2: no raw visual values outside `tokens.css`. *Later*, with the theme switch |
 
 ## Build and distribution (PV-B)

@@ -2,15 +2,16 @@ import { describe, expect, it } from 'vitest';
 import type { z } from 'zod';
 
 import { graph, task } from '../../test/graphs.ts';
-import { againstScan, isShown, matchesFilter, tagCounts, TaskFilter, toggleEye, toggleShown, type Visibility } from './filter.ts';
+import { againstScan, hasTag, isShown, matchesFilter, onlyUmbrellas, showOnly, tagCounts, TaskFilter, toggleEye, toggleOnlyUmbrellas, toggleShown, type Visibility } from './filter.ts';
 import { ProjectPath } from './paths.ts';
+import { Tag } from './task.ts';
 
 const g = graph({
   api: {
     name: 'acme/api',
     tasks: {
       'aaaaa-login.md': task('doing', [], '', ['backend']),
-      'bbbbb-b.md': task('todo', ['Tzzzzz'], '', ['frontend']),
+      'bbbbb-b.md': task('todo', ['Tzzzzz'], '', ['frontend', 'backend']),
       'ccccc-c.md': task('todo', [], '\npart of Taaaaa\n'),
     },
   },
@@ -26,19 +27,32 @@ describe('task filter', () => {
     expect(ids({ statuses: ['doing', 'blocked'] })).toEqual(['aaaaa']);
   });
 
-  it('filters by any of the tags, by umbrellas, and by text', () => {
-    expect(ids({ tags: ['frontend', 'backend'] })).toEqual(['aaaaa', 'bbbbb']);
+  it('filters by every one of the tags, by umbrellas, and by text', () => {
+    expect(ids({ tags: ['backend'] })).toEqual(['aaaaa', 'bbbbb']);
+    expect(ids({ tags: ['frontend', 'backend'] })).toEqual(['bbbbb']);
     expect(ids({ only: 'umbrellas' })).toEqual(['aaaaa']);
     expect(ids({ text: 'LOGIN' })).toEqual([]);
     expect(ids({ text: 'tbbb' })).toEqual(['bbbbb']);
     expect(ids({ text: 'acme/api' })).toHaveLength(3);
   });
 
+  it('has a tag only when the tag is among its tags', () => {
+    expect(hasTag(filter({ tags: ['backend'] }), Tag.parse('backend'))).toBe(true);
+    expect(hasTag(filter({ tags: ['backend'] }), Tag.parse('frontend'))).toBe(false);
+  });
+
   it('counts the tags of the tasks, in tag order', () => {
     expect(tagCounts([...g.tasks].reverse())).toEqual([
-      { tag: 'backend', count: 1 },
+      { tag: 'backend', count: 2 },
       { tag: 'frontend', count: 1 },
     ]);
+  });
+});
+
+describe('umbrellas quick filter', () => {
+  it('toggles keeping only umbrellas', () => {
+    const on = toggleOnlyUmbrellas(filter({}));
+    expect([onlyUmbrellas(on), onlyUmbrellas(toggleOnlyUmbrellas(on))]).toEqual([true, false]);
   });
 });
 
@@ -52,6 +66,10 @@ describe('visibility', () => {
     expect(isShown(hidden, ProjectPath.parse('later-worktree'))).toBe(true);
     expect(toggleEye(hidden, ProjectPath.parse('vendor'))).toEqual(all);
     expect(toggleEye({ kind: 'only', shown: paths('a', 'b') }, ProjectPath.parse('a'))).toEqual({ kind: 'only', shown: ['b'] });
+  });
+
+  it('a plain click shows only that project', () => {
+    expect(showOnly(ProjectPath.parse('a'))).toEqual({ kind: 'only', shown: ['a'] });
   });
 
   it('Ctrl-click shows only that project, leaving except mode', () => {

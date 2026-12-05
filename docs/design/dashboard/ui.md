@@ -24,9 +24,11 @@ All views share one frame:
 - **Rail:** the projects under the heading *Projects*, with open counts and
   an eye toggle on each (see "Projects"), quick filters (*Ready to start*,
   which is `status=ready`, and *Umbrellas*, which is `only=umbrellas`) and
-  tags. Each entry is a filter shortcut. Its right edge is a splitter (see
-  "Splitters"). The default width and the limits are the tokens
-  `--size-rail`, `--size-rail-min` and `--size-rail-max`.
+  tags. Each entry is a filter shortcut. A click on a tag filters by that
+  tag alone, and a Ctrl/⌘-click adds the tag to the filter or removes it.
+  The rail's right edge is a splitter (see "Splitters"). The default width
+  and the limits are the tokens `--size-rail`, `--size-rail-min` and
+  `--size-rail-max`.
 - **Task pane:** open when `sel` is set. It closes with ✕ or `Esc`, and
   maximizes into the Task view. Its left edge is a splitter (see
   "Splitters"). The default width and the limits are the tokens
@@ -189,6 +191,20 @@ far down the list, so the legend gives the count and a *next related* key
   in dark mode, and colors are re-picked for 4.5:1 text contrast on the dark
   surfaces (artboard 4).
 
+## Tag filter
+
+The `tag=` filter keeps a task only when the task has every tag in the
+filter.
+
+A tag chip in a row or in the task pane is a toggle button. A click adds the
+chip's tag to the filter. When the filter already has the tag, a click removes
+it. Enter and Space do the same when the chip has focus.
+
+Clicking a chip in a row does not select the row. In a row, Left and Right
+move the focus between the row and its chips.
+
+A tag in the rail works differently (see "Layout").
+
 ## Tag colors
 
 Every tag chip is colored, in the rows, the pane and the rail, so a tag can
@@ -253,7 +269,7 @@ keeps a styling contract that a user stylesheet can rely on.
   | Pane and Task view | `pane`, `pane-bar`, `pane-actions`, `pane-position` (Task view), `pane-heading`, `pane-title`, `pane-chips`, `pane-path`, `pane-main` and `pane-relations` (Task view), `dep-list`, `dep-heading`, `dep-rows`, `dep-row`, `dep-title`, `dep-note`, `pane-umbrella`, `task-link`, `task-body` (the task's Markdown), `icon`, `pane-modal`, `pane-dialog` |
   | Later milestones | `theme-switch` |
 
-  State is in data attributes:
+  State is in data attributes, and in `aria-pressed` on toggles:
 
   | Attribute | On | Values |
   |---|---|---|
@@ -272,6 +288,7 @@ keeps a styling contract that a user stylesheet can rely on.
   | `data-chip` | `chip` | `tag`, `also-part-of`, `missing-projects`, and in the pane `status` and `part-of` |
   | `data-tag` | `chip` of a tag | the tag's name |
   | `data-active` | `filter-button` | present while its filter is set |
+  | `aria-pressed` | `rail-button`, a tag `chip` in a row or in the pane | `true` while its filter is set, `false` otherwise |
   | `data-panel` | `resizer` | `rail`, `pane`: the panel the splitter resizes |
   | `data-dragging` | `resizer` | present while it is dragged |
   | `data-fill`, `data-tone` | the shapes inside `logo` | `data-fill` on a filled square, `data-tone="blocked"` on the one in the blocked color |

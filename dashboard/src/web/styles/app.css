@@ -301,6 +301,17 @@
     white-space: nowrap;
   }
 
+  /* A tag chip in a row or in the pane is a toggle button (ui.md, "Tag filter"). */
+  [data-chip='tag'][aria-pressed] {
+    border: 0;
+    cursor: pointer;
+
+    &[aria-pressed='true'] {
+      box-shadow: var(--shadow-pressed);
+      font-weight: var(--font-weight-medium);
+    }
+  }
+
   /* Tag colors (ui.md, "Tag colors") */
   [data-chip='tag'] {
     background: var(--tag-color, oklch(from var(--color-tag-other) l c var(--tag-hue)));
@@ -617,7 +628,7 @@
   }
 
   [data-part='legend-swatch'] {
-    box-shadow: inset 0 0 0 var(--size-border) var(--color-border);
+    box-shadow: var(--shadow-swatch);
   }
 
   [data-part='legend-swatch']:last-of-type {
@@ -726,7 +737,7 @@
 
     &[data-selected] {
       background-color: var(--color-selected);
-      box-shadow: inset 0 0 0 var(--size-border) var(--color-accent);
+      box-shadow: var(--shadow-row-selected);
     }
 
     /* Wide enough for a local id; a qualified ref (namespace/name#T…) widens it. */

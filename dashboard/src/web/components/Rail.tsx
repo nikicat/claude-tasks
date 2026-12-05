@@ -1,9 +1,9 @@
 // Every rail entry is a filter shortcut (ui.md, "Projects" and "Visibility").
 
 import { useMemo } from 'react';
-import { Button, ToggleButton } from 'react-aria-components';
+import { Button, ToggleButton, type PressEvent } from 'react-aria-components';
 
-import { isOnlyShown, isShown, onlyStatus, tagCounts, toggled, toggleEye, toggleOnlyStatus, toggleShown } from '../../model/filter.ts';
+import { hasTag, isOnlyShown, isShown, keepOnlyTag, onlyStatus, onlyUmbrellas, showOnly, tagCounts, toggleEye, toggleOnlyStatus, toggleOnlyUmbrellas, toggleShown, toggleTag } from '../../model/filter.ts';
 import type { Project } from '../../model/project.ts';
 import { isUmbrella, statusCounts } from '../../model/task-graph.ts';
 import { counted } from '../text.ts';
@@ -50,8 +50,8 @@ export function Rail() {
         <div data-part="rail-row">
           <Button
             data-part="rail-button"
-            aria-pressed={filter.only === 'umbrellas'}
-            onPress={() => setFilter({ ...filter, only: filter.only === 'umbrellas' ? undefined : 'umbrellas' })}
+            aria-pressed={onlyUmbrellas(filter)}
+            onPress={() => setFilter(toggleOnlyUmbrellas(filter))}
           >
             <span>Umbrellas</span>
             <span data-part="count">{umbrellas}</span>
@@ -65,7 +65,7 @@ export function Rail() {
           </h2>
           {tags.map(({ tag, count }) => (
             <div key={tag} data-part="rail-row">
-              <Button data-part="rail-button" aria-pressed={filter.tags.includes(tag)} onPress={() => setFilter({ ...filter, tags: toggled(filter.tags, tag) })}>
+              <Button data-part="rail-button" aria-pressed={hasTag(filter, tag)} onPress={(e) => setFilter(isToggleClick(e) ? toggleTag(filter, tag) : keepOnlyTag(filter, tag))}>
                 <TagChip tag={tag} />
                 <span data-part="count">{count}</span>
               </Button>
@@ -75,6 +75,12 @@ export function Rail() {
       )}
     </nav>
   );
+}
+
+// A Ctrl/⌘-click adds the clicked project to the shown projects, or the clicked tag to the tag filter, or
+// removes it. A plain click keeps only that project or tag (ui.md, "Visibility" and "Layout").
+function isToggleClick(e: PressEvent): boolean {
+  return e.ctrlKey || e.metaKey;
 }
 
 function ProjectRow({ project, count }: { project: Project; count: number }) {
@@ -88,7 +94,7 @@ function ProjectRow({ project, count }: { project: Project; count: number }) {
       <Button
         data-part="rail-button"
         aria-pressed={isOnlyShown(visibility, path)}
-        onPress={(e) => setVisibility(e.ctrlKey || e.metaKey ? toggleShown(visibility, path) : { kind: 'only', shown: [path] })}
+        onPress={(e) => setVisibility(isToggleClick(e) ? toggleShown(visibility, path) : showOnly(path))}
       >
         <ProjectName project={path} />
         {problems > 0 && (
