@@ -23,7 +23,10 @@ and an edit.
   a Rescan button" over "Live updates (file watcher + server-sent events)"
   (`docs/design/dashboard/fr-dp.md`, the decisions table; README.md, C8 "No
   live updates", review rev 5; ui.md "Layout", "There are no live updates").
-  Those places get updated first, with the reason for the change.
+  Those places get updated first, with the reason for the change. They also
+  state the decision more than once today (README.md's C8 and its decisions
+  row, fr-dp.md's decisions table, ui.md "Layout"): leave it in one place and
+  have the others cite it (from Tx2h53, the unsmell run of 2026-12-03).
 
 ## Next
 Choose the mechanism and record it in pv.md:
