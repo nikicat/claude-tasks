@@ -1,5 +1,5 @@
 {
-  "description": "Inject the repo's open .tasks/ at session start, resume and after compaction",
+  "description": "Lists the open tasks of the nearest project with .tasks/ at session start, resume and after compaction, and warns about duplicate task ids",
   "hooks": {
     "SessionStart": [
       {
