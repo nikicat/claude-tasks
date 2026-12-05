@@ -40,10 +40,21 @@ export type SectionHead =
 export const SectionKey = z.string().brand<'SectionKey'>();
 export type SectionKey = z.infer<typeof SectionKey>;
 
+// Whether a section can be folded to its heading, and whether it is. Only Strata's
+// project lanes fold (ui.md, "Strata").
+export type Fold = 'fixed' | 'open' | 'folded';
+
 export interface Section {
   key: SectionKey;
   head: SectionHead;
+  // Every row of the section, drawn or not, so a folded heading keeps its counts.
   rows: Row[];
+  fold: Fold;
+}
+
+/** Returns the rows that the section draws: none while it is folded. */
+export function drawnRows({ rows, fold }: Section): Row[] {
+  return fold === 'folded' ? [] : rows;
 }
 
 /**
@@ -60,14 +71,18 @@ export function listSections(projects: Project[], shown: ResolvedTask[], group: 
   }
 }
 
-/** Arranges the shown tasks, given in rank order, for Strata: one lane per project, its rows by stratum, then rank, and a final Cycle lane. */
-export function strataLanes(projects: Project[], shown: ResolvedTask[]): Section[] {
+/**
+ * Arranges the shown tasks, given in rank order, for Strata: one lane per project, its rows by stratum, then rank, and a final Cycle lane.
+ * The lanes of the folded projects are folded.
+ */
+export function strataLanes(projects: Project[], shown: ResolvedTask[], folded: readonly ProjectPath[]): Section[] {
   const placed = shown
     .flatMap((t) => (t.stratum.kind === 'placed' ? [{ task: t, level: t.stratum.level }] : []))
     .sort((a, b) => a.level - b.level || a.task.rank - b.task.rank);
   const cycle = shown.filter((t) => t.stratum.kind === 'stuck-on-cycle');
+  const lanes = byProject(projects, placed.map(({ task }) => row(task, BY_STRATUM, task.task.project)));
   return nonEmpty([
-    ...byProject(projects, placed.map(({ task }) => row(task, BY_STRATUM, task.task.project))),
+    ...lanes.map((lane) => ({ ...lane, fold: lane.head.kind === 'project' && folded.includes(lane.head.project) ? 'folded' : 'open' }) as const),
     section({ kind: 'cycle' }, cycle.map((t) => row(t, BY_STRATUM, singleProject(shown)))),
   ]);
 }
@@ -89,7 +104,7 @@ function row<C extends ProjectPath | null>(task: ResolvedTask, indent: Indent, c
 }
 
 function section(head: SectionHead, rows: Row[]): Section {
-  return { key: sectionKey(head), head, rows };
+  return { key: sectionKey(head), head, rows, fold: 'fixed' };
 }
 
 function sectionKey(head: SectionHead): SectionKey {

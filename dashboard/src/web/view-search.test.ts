@@ -4,14 +4,14 @@ import { NO_SEARCH, SearchText, type TaskFilter, type Visibility } from '../mode
 import { ProjectPath } from '../model/paths.ts';
 import { PlanningStatus } from '../model/task-graph.ts';
 import { Tag } from '../model/task.ts';
-import { decodeSearch, filterOf, filterParams, parseSearch, stringifySearch, visibilityOf, visibilityParams, withoutFilters } from './view-search.ts';
+import { decodeSearch, filterOf, filterParams, parseSearch, patchSearch, stringifySearch, visibilityOf, visibilityParams, withoutFilters } from './view-search.ts';
 
 const read = (text: string) => decodeSearch(parseSearch(text));
 
 describe('view search', () => {
   it('fills in defaults for an empty URL, and writes them as nothing', () => {
     const view = read('');
-    expect(view).toEqual({ status: [], tag: [], q: '', show: [], hide: [], group: 'project' });
+    expect(view).toEqual({ status: [], tag: [], q: '', show: [], hide: [], group: 'project', fold: [] });
     expect(stringifySearch(view)).toBe('');
   });
 
@@ -62,12 +62,18 @@ describe('view search', () => {
   });
 
   it('clears every filter and the visibility, keeping the grouping and the selection', () => {
-    const text = '?status=ready&tag=backend&only=umbrellas&q=login&show=api&group=umbrella&sel=api%2F7kq2x';
-    expect(stringifySearch(withoutFilters(read(text)))).toBe('?group=umbrella&sel=api%2F7kq2x');
+    const text = '?status=ready&tag=backend&only=umbrellas&q=login&show=api&group=umbrella&fold=web&sel=api%2F7kq2x';
+    expect(stringifySearch(withoutFilters(read(text)))).toBe('?group=umbrella&fold=web&sel=api%2F7kq2x');
+  });
+
+  it("unfolds the lane of a task that a patch selects, and keeps the folds otherwise", () => {
+    const folded = read('?fold=api&fold=web');
+    expect(stringifySearch(patchSearch({ sel: read('?sel=api%2F7kq2x').sel! })(folded))).toBe('?fold=web&sel=api%2F7kq2x');
+    expect(stringifySearch(patchSearch({ q: SearchText.parse('x') })(folded))).toBe('?q=x&fold=api&fold=web');
   });
 
   it('round-trips every parameter', () => {
-    const text = '?status=ready&status=doing&tag=backend&only=umbrellas&q=login&show=api&group=umbrella&sel=api%2F7kq2x';
+    const text = '?status=ready&status=doing&tag=backend&only=umbrellas&q=login&show=api&group=umbrella&fold=web&sel=api%2F7kq2x';
     expect(stringifySearch(read(text))).toBe(text);
   });
 });

@@ -75,6 +75,15 @@ them, and selecting it highlights them. A scale (`0 1 2 3 … stratum →`) abov
 the rows marks each stratum's indent. Tasks on a dependency cycle, or waiting
 on one, go in a final **Cycle** lane with a warning.
 
+A project's lane **folds** to its heading, so a few projects can be compared
+without hiding the others. A click, `Enter` or `Space` on the heading folds
+the lane or unfolds it, and `fold=<project path>`, repeated, keeps the folded
+lanes in the URL. A folded heading keeps its counts. Folding only shortens what
+is drawn: the steps of `[` and `]`, `n` and the scale skip the folded rows, and
+the legend counts their related tasks as hidden. Selecting a task in a folded
+lane, from the search or the pane, unfolds the lane, so the selected row is
+always drawn. Folding the lane that holds the selection keeps the selection.
+
 ### Task view (`/t/<project path>/<id>`)
 
 The pane maximized into the main area:
@@ -178,8 +187,9 @@ This works the same in **List and Strata** (FR5.3, FR6).
    Highlighting follows, and Back returns to the previous selection, since
    `sel` lives in the URL history.
 4. **Filters and hiding:** highlighting covers only rows that are shown.
-   Related tasks hidden by filters or in a project that isn't visible are counted
-   in the legend ("+2 related hidden"), so the chain is never silently cut.
+   Related tasks hidden by filters, in a project that isn't visible or in a
+   folded Strata lane are counted in the legend ("+2 related hidden"), so the
+   chain is never silently cut.
 5. **Pane:** the *Depends on* and *Blocks* lists in the pane match the
    *direct* rows. Clicking one selects it, as in step 3.
 
@@ -275,7 +285,7 @@ keeps a styling contract that a user stylesheet can rely on.
   | Rail | `rail`, `rail-section`, `rail-heading`, `rail-row`, `rail-button`, `eye`, `count` |
   | Toolbar | `toolbar`, `filter-button`, `popover`, `menu-item`, `totals`, `total`, `grouping`, `segmented`, `legend`, `legend-key`, `legend-swatch`, `legend-hidden`, `legend-hint` |
   | List | `list`, `group`, `group-header`, `group-title`, `group-counts`, `task-row`, `task-id` (holding `ref-project`, such as `billing#`, `ref-id`, such as `T7kq2x`, and `ref-path`, the target's project path (data.md, "Ref grammar")), `task-title`, `relations` |
-  | Strata | `strata`, `strata-frame`, `strata-scale`, `strata-tick`, `strata-axis`, `lane`, `lane-header`, `strata-row` (with the List's row parts inside) |
+  | Strata | `strata`, `strata-frame`, `strata-scale`, `strata-tick`, `strata-axis`, `lane`, `lane-header`, `lane-toggle` (a project lane's heading, with `aria-expanded`), `strata-row` (with the List's row parts inside) |
   | Shared | `status-icon`, `chip`, `related-label`, `project-name`, `project-namespace`, `project-short-name`, `project-path`, `warning-badge`, `button`, `link-button`, `empty-state`, `loading`, `load-error`, `visually-hidden` (text for screen readers only) |
   | Pane and Task view | `pane`, `pane-bar`, `pane-actions`, `pane-position` (Task view), `pane-heading`, `pane-title`, `pane-chips`, `pane-path`, `pane-main` and `pane-relations` (Task view), `dep-list`, `dep-heading`, `dep-rows`, `dep-row`, `dep-title`, `dep-note`, `pane-umbrella`, `task-link`, `task-body` (the task's Markdown), `icon`, `pane-modal`, `pane-dialog` |
   | Later milestones | `theme-switch` |
@@ -296,6 +306,7 @@ keeps a styling contract that a user stylesheet can rely on.
   | `data-resolution` | `dep-row` of an unresolved ref | `missing`, `no-project` (data.md, "Resolution") |
   | `data-resolved` | `task-link` | `false` on a ref in the body that names no open task |
   | `data-group` | `group`, `lane` | `project`, `umbrella`, `no-umbrella`, `cycle` |
+  | `data-collapsed` | `lane` | `true` on a folded lane |
   | `data-chip` | `chip` | `tag`, `also-part-of`, `missing-projects`, and in the pane `status` and `part-of` |
   | `data-tag` | `chip` of a tag | the tag's name |
   | `data-active` | `filter-button` | present while its filter is set |

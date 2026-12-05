@@ -79,13 +79,15 @@ export function selectionOf({ task }: ResolvedTask): Selection {
 
 export const ViewSearch = FilterParams.extend(VisibilityParams.shape).extend({
   group: Grouping.default('project'),
+  // The projects whose Strata lanes are folded to their headings (ui.md, "Strata").
+  fold: repeated(ProjectPath),
   sel: Selection.optional(),
 });
 export type ViewSearch = z.output<typeof ViewSearch>;
 
 // The parts of the view state that have no type of their own in the model. The
 // filter and the visibility are read through filterOf and visibilityOf.
-export type UrlOnlySearch = Pick<ViewSearch, 'group' | 'sel'>;
+export type UrlOnlySearch = Pick<ViewSearch, 'group' | 'fold' | 'sel'>;
 
 type RawSearch = Record<string, string | string[]>;
 
@@ -118,14 +120,21 @@ export function withDefaults(search: Partial<ViewSearch>): ViewSearch {
   return { ...DEFAULT_VIEW, ...search };
 }
 
-/** Returns a router search update that changes the patched parameters and keeps the others. */
+/**
+ * Returns a router search update that changes the patched parameters and keeps the others.
+ * A task that the patch selects unfolds its project's lane, so the selected row is drawn (ui.md, "Strata").
+ */
 export function patchSearch(patch: Partial<ViewSearch>): (prev: Partial<ViewSearch>) => ViewSearch {
-  return (prev) => ({ ...withDefaults(prev), ...patch });
+  return (prev) => {
+    const next = { ...withDefaults(prev), ...patch };
+    const { sel } = patch;
+    return sel ? { ...next, fold: next.fold.filter((path) => path !== sel.project) } : next;
+  };
 }
 
 /** Returns the view state with every filter and the visibility at their defaults. */
-export function withoutFilters({ group, sel }: UrlOnlySearch): ViewSearch {
-  return withDefaults({ group, ...(sel && { sel }) });
+export function withoutFilters({ group, fold, sel }: UrlOnlySearch): ViewSearch {
+  return withDefaults({ group, fold, ...(sel && { sel }) });
 }
 
 /**

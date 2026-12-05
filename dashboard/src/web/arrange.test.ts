@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
 import { graph, UMBRELLA_AND_CHAINS } from '../../test/graphs.ts';
-import { indentSteps, listSections, strataLanes, type Section } from './arrange.ts';
+import { ProjectPath } from '../model/paths.ts';
+import { drawnRows, indentSteps, listSections, strataLanes, type Section } from './arrange.ts';
 import { Board } from './board.ts';
 
 const board = new Board(graph(UMBRELLA_AND_CHAINS));
@@ -45,10 +46,19 @@ describe('List', () => {
 
 describe('Strata', () => {
   it('orders each lane by stratum, then rank, indents by stratum, and puts cycles in a final lane', () => {
-    expect(outline(strataLanes(board.projects, all))).toEqual([
+    expect(outline(strataLanes(board.projects, all, []))).toEqual([
       ['project:tasks', ['vvvvv', '.uuuuu']],
       ['project:api', ['aaaaa', 'sssss', '.bbbbb', '..ccccc']],
       ['cycle', ['xxxxx*', 'yyyyy*']],
+    ]);
+  });
+
+  it("folds the folded projects' lanes, which keep their rows but draw none", () => {
+    const lanes = strataLanes(board.projects, all, [ProjectPath.parse('api')]);
+    expect(lanes.map((l) => [l.key, l.fold, l.rows.length, drawnRows(l).length])).toEqual([
+      ['project:tasks', 'open', 2, 2],
+      ['project:api', 'folded', 4, 0],
+      ['cycle', 'fixed', 2, 2],
     ]);
   });
 });

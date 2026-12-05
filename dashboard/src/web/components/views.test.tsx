@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { createMemoryHistory, RouterProvider, type RouterHistory } from '@tanstack/react-router';
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -380,6 +380,50 @@ describe('Strata', () => {
     const indent = Object.fromEntries(Object.entries(rows('strata')).map(([id, r]) => [id, r.style.getPropertyValue('--indent')]));
     expect(indent).toEqual({ Taaaaa: '0', Tzzzzz: '0', Tbbbbb: '1', Tccccc: '2', Tddddd: '2' });
     expect(document.querySelectorAll('[data-part=lane]')).toHaveLength(2);
+  });
+
+  describe('folded lanes', () => {
+    const toggle = (name: string) =>
+      [...document.querySelectorAll<HTMLElement>('[data-part=lane-toggle]')].find((b) => b.textContent!.startsWith(name))!;
+    const lane = (name: string) => toggle(name).closest<HTMLElement>('[data-part=lane]')!;
+
+    it('folds a lane to its heading on a click, keeping its counts, and unfolds it again', async () => {
+      const user = userEvent.setup();
+      const { history } = await open('/strata');
+      await user.click(toggle('acme/web'));
+      await waitFor(() => expect(history.location.search).toBe('?fold=web'));
+      expect(toggle('acme/web').getAttribute('aria-expanded')).toBe('false');
+      expect(lane('acme/web').dataset.collapsed).toBe('true');
+      expect(lane('acme/web').querySelector('[data-part=group-counts]')!.textContent).toBe('1 open');
+      expect(Object.keys(rows('strata')).sort()).toEqual(['Taaaaa', 'Tbbbbb', 'Tccccc', 'Tzzzzz']);
+      await user.click(toggle('acme/web'));
+      await waitFor(() => expect(history.location.search).toBe(''));
+      expect(rows('strata').Tddddd).toBeTruthy();
+    });
+
+    it('toggles from the keyboard', async () => {
+      const user = userEvent.setup();
+      const { history } = await open('/strata?fold=web');
+      act(() => toggle('acme/web').focus());
+      await user.keyboard('{Enter}');
+      await waitFor(() => expect(history.location.search).toBe(''));
+      act(() => toggle('acme/api').focus());
+      await user.keyboard(' ');
+      await waitFor(() => expect(history.location.search).toBe('?fold=api'));
+    });
+
+    it('counts the related tasks of a folded lane as hidden', async () => {
+      await open('/strata?fold=web&sel=api%2Fbbbbb');
+      expect(document.querySelector('[data-part=legend-hidden]')!.textContent).toBe('+1 related hidden');
+    });
+
+    it('unfolds the lane of a task that the pane selects', async () => {
+      const user = userEvent.setup();
+      const { history } = await open('/strata?fold=web&sel=api%2Fbbbbb');
+      await user.click(within(pane().querySelector<HTMLElement>('[data-list=blocks]')!).getByText(/Tddddd/));
+      await waitFor(() => expect(history.location.search).toBe('?sel=web%2Fddddd'));
+      expect(rows('strata').Tddddd!.dataset.emphasis).toBe('selected');
+    });
   });
 });
 

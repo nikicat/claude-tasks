@@ -137,7 +137,7 @@ FR3.4    .   .   .   X     decoupled
 | FR4.2 | Choose which projects are shown | DP4.2 | A `Visibility` union (all, except, only) from the `show=`/`hide=` params, naming projects by path (ui.md, "Visibility") |
 | FR4.3 | Filter by status, tags, umbrellas, ready | DP4.3 | The `status=` param (a planning status, data.md), the `tag=` and `only=umbrellas` params, and a predicate built from them |
 | FR4.4 | Find by text, or jump by ref | DP4.4 | `q=` param. If `q` parses as a ref (DP2.1) and resolves, Enter opens that task |
-| FR4.5 | Choose the grouping | DP4.5 | `group=project\|umbrella` (List); Strata always has a lane per project |
+| FR4.5 | Choose the grouping | DP4.5 | `group=project\|umbrella` (List); Strata always has a lane per project, and `fold=<project path>`, repeated, folds lanes to their headings (ui.md, "Strata") |
 | FR4.6 | Keep one focused task | DP4.6 | `sel=<project path>/<id>` param |
 
 All of these are validated and defaulted by one typed schema (pv.md).

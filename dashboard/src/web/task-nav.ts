@@ -101,7 +101,7 @@ export function useTaskNavState(): TaskNav {
     const sel = page ? page.params.sel : search.sel;
     const task = board.selected(sel);
     const opened = openTaskOf(page ? 'page' : 'side', sel, task);
-    const rows = viewRows(listedViewAt(path) ?? 'list', board, shown, search.group);
+    const rows = viewRows(listedViewAt(path) ?? 'list', board, shown, search);
     const at = task ? rows.indexOf(task) : -1;
     const position = at === -1 ? null : at;
     const showPage = (target: ResolvedTask, { replace = false, search: patch = {}, backTo }: ShowPageOptions) =>

@@ -1,22 +1,23 @@
 // Above the rows while a task is selected: what the tints mean, how many related
-// tasks the filters hide, and a way to clear the selection (ui.md, "Selection
-// and highlighting", steps 2 and 4).
+// tasks the filters hide or a folded lane holds, and a way to clear the selection
+// (ui.md, "Selection and highlighting", steps 2 and 4; "Strata").
 
 import { useMemo } from 'react';
 
 import type { RelationDirection } from '../../model/derive.ts';
-import { taskKey } from '../../model/task-graph.ts';
+import { taskKey, type ResolvedTask } from '../../model/task-graph.ts';
 import { RELATION_LABEL, type LevelCounts } from '../emphasis.ts';
 import { useView } from '../use-view.ts';
 import { ClearSelectionButton, TaskId } from './TaskBits.tsx';
 
-export function Legend() {
-  const { shown, highlight } = useView();
-  const shownKeys = useMemo(() => new Set(shown.map(taskKey)), [shown]);
+// `drawn` holds the tasks of the rows that the view draws, which leaves out those of folded lanes.
+export function Legend({ drawn }: { drawn: ResolvedTask[] }) {
+  const { highlight } = useView();
+  const drawnKeys = useMemo(() => new Set(drawn.map(taskKey)), [drawn]);
   const selected = highlight.selected;
   // A selection that is gone is reported in the pane (ui.md, "Empty and error states").
   if (!selected) return null;
-  const counts = highlight.count(shownKeys);
+  const counts = highlight.count(drawnKeys);
   return (
     <div data-part="legend" role="status">
       <span data-part="legend-key" data-emphasis="selected">

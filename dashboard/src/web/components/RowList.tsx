@@ -4,6 +4,7 @@
 
 import { useContext, useLayoutEffect, useMemo } from 'react';
 import {
+  Button,
   Collection,
   GridList,
   GridListHeader,
@@ -15,8 +16,10 @@ import {
   type Selection as AriaSelection,
 } from 'react-aria-components';
 
+import { toggled } from '../../model/filter.ts';
+import type { ProjectPath } from '../../model/paths.ts';
 import { isUmbrella, LocatorKey } from '../../model/task-graph.ts';
-import { indentSteps, type Section } from '../arrange.ts';
+import { drawnRows, indentSteps, type Section } from '../arrange.ts';
 import { selectedKeys } from '../aria.ts';
 import { emphasisDirection } from '../emphasis.ts';
 import type { ListedView } from '../listed-view.ts';
@@ -39,7 +42,7 @@ export function RowList({ view, sections }: { view: ListedView; sections: Sectio
   const nav = useContext(RowNavContext);
   const parts = ROW_LISTS[view];
   const { selectedKey } = highlight;
-  const order = useMemo(() => sections.flatMap((s) => s.rows.map((r) => r.key)), [sections]);
+  const order = useMemo(() => sections.flatMap((s) => drawnRows(s).map((r) => r.key)), [sections]);
 
   useLayoutEffect(() => {
     nav.setRows(order, new Set(order.filter((k) => highlight.isRelated(k))));
@@ -68,12 +71,18 @@ export function RowList({ view, sections }: { view: ListedView; sections: Sectio
         renderEmptyState={() => <NoMatch />}
       >
         {(section) => (
-          <GridListSection id={section.key} data-part={parts.section} data-group={section.head.kind}>
+          <GridListSection id={section.key} data-part={parts.section} data-group={section.head.kind} data-collapsed={section.fold === 'folded' || undefined}>
             <GridListHeader data-part={parts.header}>
               <StateBridge />
-              <SectionHeading section={section} />
+              {section.fold === 'fixed' || section.head.kind !== 'project' ? (
+                <SectionHeading section={section} />
+              ) : (
+                <FoldToggle project={section.head.project} folded={section.fold === 'folded'}>
+                  <SectionHeading section={section} />
+                </FoldToggle>
+              )}
             </GridListHeader>
-            <Collection items={section.rows} dependencies={[highlight]}>
+            <Collection items={drawnRows(section)} dependencies={[highlight]}>
               {(row) => {
                 const emphasis = highlight.of(row.key);
                 return (
@@ -96,6 +105,24 @@ export function RowList({ view, sections }: { view: ListedView; sections: Sectio
         )}
       </GridList>
     </Virtualizer>
+  );
+}
+
+// The heading of a project's Strata lane, which folds the lane to the heading
+// and unfolds it again (ui.md, "Strata").
+function FoldToggle({ project, folded, children }: { project: ProjectPath; folded: boolean; children: React.ReactNode }) {
+  const { search } = useView();
+  const setSearch = useSetSearch();
+  return (
+    <Button
+      data-part="lane-toggle"
+      aria-expanded={!folded}
+      onPress={() => setSearch({ fold: toggled(search.fold, project) })}
+      // The grid moves the focus of anything inside it to a row, which would take the heading's keys.
+      onFocus={(e) => e.stopPropagation()}
+    >
+      {children}
+    </Button>
   );
 }
 

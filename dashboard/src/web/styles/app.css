@@ -667,8 +667,7 @@
   }
 
   /* The virtualizer places the groups itself, so they are separated by a rule rather than a margin. */
-  [data-part='group'] + [data-part='group'],
-  [data-part='lane'] + [data-part='lane'] {
+  [data-part='group'] + [data-part='group'] {
     border-top: var(--size-border) solid var(--color-border);
   }
 
@@ -799,6 +798,47 @@
     min-height: 0;
   }
 
+  /*
+   * Strata: each lane has its own frame, and the list none. The virtualizer
+   * places each lane in a wrapper of the lane's height, which the lane fills.
+   * The heading's top padding makes the gap above the frame, which clips the rows
+   * to its rounded corners and is drawn over them.
+   */
+  [data-part='strata'] {
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+  }
+
+  [data-part='lane'] {
+    position: absolute;
+    inset: 0;
+    clip-path: inset(var(--space-6) 0 0 round var(--radius-group));
+
+    &::before,
+    &::after {
+      position: absolute;
+      inset: var(--space-6) 0 0;
+      border-radius: var(--radius-group);
+      content: '';
+      pointer-events: none;
+    }
+
+    &::before {
+      z-index: -1;
+      background: var(--color-surface);
+    }
+
+    &::after {
+      z-index: 1;
+      border: var(--size-border) solid var(--color-border);
+    }
+  }
+
+  [data-part='lane-header'] {
+    padding-top: calc(var(--space-6) + var(--space-5));
+  }
+
   [data-part='strata-scale'] {
     display: flex;
     align-items: baseline;
@@ -820,6 +860,31 @@
   /* Strata: the indent is the stratum, one step per stratum, as on the scale above. */
   [data-part='strata-row'] {
     padding: var(--space-3) var(--space-6) var(--space-3) calc(var(--space-7) + var(--indent, 0) * var(--size-strata-step));
+  }
+
+  /* A project lane's heading folds the lane (ui.md, "Strata"); the arrow points down while it is open. */
+  [data-part='lane-toggle'] {
+    display: flex;
+    flex: 1;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-5);
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+
+    &::before {
+      content: '▾';
+      color: var(--color-text-soft);
+    }
+
+    &[aria-expanded='false']::before {
+      content: '▸';
+    }
   }
 
   [data-part='lane'][data-group='cycle'] [data-part='lane-header'] {

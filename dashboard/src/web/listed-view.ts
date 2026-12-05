@@ -3,9 +3,9 @@
 import { z } from 'zod';
 
 import type { ResolvedTask } from '../model/task-graph.ts';
-import { listSections, strataLanes, type Section } from './arrange.ts';
+import { drawnRows, listSections, strataLanes, type Section } from './arrange.ts';
 import type { Board } from './board.ts';
-import type { Grouping } from './view-search.ts';
+import type { ViewSearch } from './view-search.ts';
 
 export const ListedView = z.enum(['list', 'strata']);
 export type ListedView = z.infer<typeof ListedView>;
@@ -18,14 +18,22 @@ export function listedViewAt(path: string): ListedView | null {
   return ListedView.options.find((view) => VIEW_PATHS[view] === path) ?? null;
 }
 
-/** Returns the view's sections. Strata ignores the grouping. */
-export function viewSections(view: ListedView, board: Board, shown: ResolvedTask[], group: Grouping): Section[] {
-  return view === 'list' ? listSections(board.projects, shown, group) : strataLanes(board.projects, shown);
+// The view state that lays out the rows: the List's grouping and Strata's folded lanes.
+export type Layout = Pick<ViewSearch, 'group' | 'fold'>;
+
+/** Returns the view's sections. Strata ignores the grouping, and the List the folded lanes. */
+export function viewSections(view: ListedView, board: Board, shown: ResolvedTask[], { group, fold }: Layout): Section[] {
+  return view === 'list' ? listSections(board.projects, shown, group) : strataLanes(board.projects, shown, fold);
 }
 
-/** Returns the view's rows, in the order it shows them. */
-export function viewRows(view: ListedView, board: Board, shown: ResolvedTask[], group: Grouping): ResolvedTask[] {
-  return viewSections(view, board, shown, group).flatMap((s) => s.rows.map((r) => r.task));
+/** Returns the tasks that the sections draw, in the order they draw them. */
+export function drawnTasks(sections: Section[]): ResolvedTask[] {
+  return sections.flatMap((s) => drawnRows(s).map((r) => r.task));
+}
+
+/** Returns the view's drawn rows, in the order it shows them. */
+export function viewRows(view: ListedView, board: Board, shown: ResolvedTask[], layout: Layout): ResolvedTask[] {
+  return drawnTasks(viewSections(view, board, shown, layout));
 }
 
 /** Returns the row that a step lands on. From no position it lands on the first or the last row. Past either end it lands on none. */

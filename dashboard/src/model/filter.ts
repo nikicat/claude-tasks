@@ -92,7 +92,8 @@ export function tagCounts(tasks: ResolvedTask[]): TagCount[] {
   return [...byTag].map(([tag, all]) => ({ tag, count: all.length })).sort((a, b) => a.tag.localeCompare(b.tag));
 }
 
-function toggled<T>(items: T[], item: T): T[] {
+/** Returns the items with the item added, or removed when they hold it. */
+export function toggled<T>(items: T[], item: T): T[] {
   return items.includes(item) ? items.filter((i) => i !== item) : [...items, item];
 }
 
