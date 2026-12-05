@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { graph, UMBRELLA_AND_CHAINS } from '../../test/graphs.ts';
+import { graph, task, UMBRELLA_AND_CHAINS } from '../../test/graphs.ts';
 import { ProjectPath } from '../model/paths.ts';
 import { drawnRows, indentSteps, listSections, strataLanes, type Section } from './arrange.ts';
 import { Board } from './board.ts';
@@ -45,12 +45,30 @@ describe('List', () => {
 });
 
 describe('Strata', () => {
-  it('orders each lane by stratum, then rank, indents by stratum, and puts cycles in a final lane', () => {
+  it('keeps a chain together, indents by stratum, and puts cycles in a final lane', () => {
     expect(outline(strataLanes(board.projects, all, []))).toEqual([
       ['project:tasks', ['vvvvv', '.uuuuu']],
-      ['project:api', ['aaaaa', 'sssss', '.bbbbb', '..ccccc']],
+      ['project:api', ['aaaaa', '.bbbbb', '..ccccc', 'sssss']],
       ['cycle', ['xxxxx*', 'yyyyy*']],
     ]);
+  });
+
+  it('puts a task with deps in two chains after the later chain', () => {
+    const chains = new Board(
+      graph({
+        p: {
+          name: 'p',
+          tasks: {
+            'vvvvv-v.md': task('todo'),
+            'kkkkk-k.md': task('todo'),
+            'nnnnn-n.md': task('todo', ['Tvvvvv']),
+            'wwwww-w.md': task('todo', ['Tnnnnn']),
+            'xxxxx-x.md': task('todo', ['Tvvvvv', 'Tkkkkk']),
+          },
+        },
+      }),
+    );
+    expect(outline(strataLanes(chains.projects, chains.tasks, []))).toEqual([['project:p', ['vvvvv', '.nnnnn', '..wwwww', 'kkkkk', '.xxxxx']]]);
   });
 
   it("folds the folded projects' lanes, which keep their rows but draw none", () => {

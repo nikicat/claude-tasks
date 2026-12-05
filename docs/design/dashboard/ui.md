@@ -67,13 +67,18 @@ same rule applies to Group by Umbrella.
 
 ### Strata (`/strata`)
 
-One line per task, in one **lane** per project. Within a lane, rows go by
-stratum, then rank. A row looks like a List row (status shape, id, title,
-tags, open relations), indented `stratum × 40 px`. The row counts its open
-deps (`waits on N`) but does not name them. The indent places the row after
-them, and selecting it highlights them. A scale (`0 1 2 3 … stratum →`) above
-the rows marks each stratum's indent. Tasks on a dependency cycle, or waiting
-on one, go in a final **Cycle** lane with a warning.
+One line per task, in one **lane** per project. Within a lane, the rows
+follow the dependency chains depth first, so a chain reads top to bottom.
+Below a task come the tasks whose last dep it is, each with its own chain
+before the next one starts. Tasks with no dep in the lane, and tasks that
+could go in the same place, go by rank. A task that waits on two chains
+comes after the later one. Deps in other lanes do not move a row. A row looks
+like a List row (status shape, id, title, tags, open relations), indented
+`stratum × 40 px`. The row counts its open deps (`waits on N`) but does not
+name them. The indent places the row after them, and selecting it highlights
+them. A scale (`0 1 2 3 … stratum →`) above the rows marks each stratum's
+indent. Tasks on a dependency cycle, or waiting on one, go in a final
+**Cycle** lane with a warning.
 
 A project's lane **folds** to its heading, so a few projects can be compared
 without hiding the others. A click, `Enter` or `Space` on the heading folds

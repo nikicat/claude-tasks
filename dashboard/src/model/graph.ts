@@ -118,28 +118,36 @@ export class Digraph<N extends string> {
    * nodes reachable from one, have no layer (null).
    */
   layers(): Map<N, number | null> {
-    const unlayered = this.#onOrAfterCycle();
-    const layer = new Map<N, number | null>();
-    const unplacedBefore = new Map<N, number>();
-    const queue: N[] = [];
-    for (const node of this.nodes) {
-      if (unlayered.has(node)) layer.set(node, null);
-      else {
-        unplacedBefore.set(node, this.next(node, 'backward').size);
-        if (unplacedBefore.get(node) === 0) queue.push(node);
-      }
-    }
-    for (let i = 0; i < queue.length; i++) {
-      const node = queue[i]!;
+    const layer = new Map<N, number | null>(this.nodes.map((node) => [node, null]));
+    for (const node of this.topologicalOrder()) {
       const below = [...this.next(node, 'backward')].map((p) => layer.get(p)!);
-      layer.set(node, below.length === 0 ? 0 : Math.max(...(below as number[])) + 1);
-      for (const next of this.next(node, 'forward')) {
-        if (unlayered.has(next)) continue;
-        unplacedBefore.set(next, unplacedBefore.get(next)! - 1);
-        if (unplacedBefore.get(next) === 0) queue.push(next);
-      }
+      layer.set(node, below.length === 0 ? 0 : Math.max(...below) + 1);
     }
     return layer;
+  }
+
+  /**
+   * Returns the nodes in a depth-first topological order. A node is ready when all its predecessors have come,
+   * and the next node is always one that became ready last. Nodes that become ready together go in the order
+   * the graph was given them. Nodes on a cycle, and nodes reachable from one, are left out.
+   */
+  topologicalOrder(): N[] {
+    const left = this.#onOrAfterCycle();
+    const position = new Map(this.nodes.map((node, i) => [node, i]));
+    const waiting = new Map<N, number>();
+    for (const node of this.nodes) if (!left.has(node)) waiting.set(node, this.next(node, 'backward').size);
+    const ready = [...waiting.keys()].filter((node) => waiting.get(node) === 0).reverse();
+    const order: N[] = [];
+    for (let node = ready.pop(); node !== undefined; node = ready.pop()) {
+      order.push(node);
+      const freed = [...this.next(node, 'forward')].filter((next) => {
+        if (left.has(next)) return false;
+        waiting.set(next, waiting.get(next)! - 1);
+        return waiting.get(next) === 0;
+      });
+      ready.push(...freed.sort((a, b) => position.get(b)! - position.get(a)!));
+    }
+    return order;
   }
 
   // The nodes on a cycle, and the nodes reachable from one.

@@ -26,6 +26,22 @@ describe('Digraph', () => {
     expect(Object.fromEntries(graph('a>a a>b').layers())).toEqual({ a: null, b: null });
   });
 
+  it('orders a chain topologically', () => {
+    expect(graph('a>b b>c').topologicalOrder()).toEqual(['a', 'b', 'c']);
+  });
+
+  it('puts a node that waits on two chains after the later one, each freed node followed by its own chain', () => {
+    expect(graph('a>b b>c x>y y>c a>d').topologicalOrder()).toEqual(['a', 'b', 'd', 'x', 'y', 'c']);
+  });
+
+  it('breaks ties by the order the graph was given the nodes', () => {
+    expect(graph('r>q r>p', ['z', 'r', 'p', 'q']).topologicalOrder()).toEqual(['z', 'r', 'p', 'q']);
+  });
+
+  it('leaves out a cycle and what it reaches', () => {
+    expect(graph('a>b b>c c>b c>d a>e d>e', ['a']).topologicalOrder()).toEqual(['a']);
+  });
+
   it('walks depth first from each root in turn, visiting each node once, cycles included', () => {
     const visits = graph('u>s u>v v>w x>y y>x').preorder(['u', 'w', 'y', 'x'], 'forward');
     expect(visits.map(({ node, root, depth }) => `${node}<${root}:${depth}`)).toEqual(['u<u:0', 's<u:1', 'v<u:1', 'w<u:2', 'y<y:0', 'x<y:1']);

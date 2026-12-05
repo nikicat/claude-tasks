@@ -72,19 +72,31 @@ export function listSections(projects: Project[], shown: ResolvedTask[], group: 
 }
 
 /**
- * Arranges the shown tasks, given in rank order, for Strata: one lane per project, its rows by stratum, then rank, and a final Cycle lane.
- * The lanes of the folded projects are folded.
+ * Arranges the shown tasks, given in rank order, for Strata: one lane per project, its rows in the order
+ * that ui.md, "Strata" gives, and a final Cycle lane. The lanes of the folded projects are folded.
  */
 export function strataLanes(projects: Project[], shown: ResolvedTask[], folded: readonly ProjectPath[]): Section[] {
-  const placed = shown
-    .flatMap((t) => (t.stratum.kind === 'placed' ? [{ task: t, level: t.stratum.level }] : []))
-    .sort((a, b) => a.level - b.level || a.task.rank - b.task.rank);
+  const placed = shown.filter((t) => t.stratum.kind === 'placed');
   const cycle = shown.filter((t) => t.stratum.kind === 'stuck-on-cycle');
-  const lanes = byProject(projects, placed.map(({ task }) => row(task, BY_STRATUM, task.task.project)));
+  const lanes = byProject(projects, placed.map((task) => row(task, BY_STRATUM, task.task.project)));
   return nonEmpty([
-    ...lanes.map((lane) => ({ ...lane, fold: lane.head.kind === 'project' && folded.includes(lane.head.project) ? 'folded' : 'open' }) as const),
+    ...lanes.map(
+      (lane) =>
+        ({
+          ...lane,
+          rows: laneOrder(lane.rows),
+          fold: lane.head.kind === 'project' && folded.includes(lane.head.project) ? 'folded' : 'open',
+        }) as const,
+    ),
     section({ kind: 'cycle' }, cycle.map((t) => row(t, BY_STRATUM, singleProject(shown)))),
   ]);
+}
+
+/** Orders a lane's rows, given in rank order, as ui.md, "Strata" gives. */
+function laneOrder(rows: Row[]): Row[] {
+  const byKey = new Map(rows.map((r) => [r.key, r]));
+  const edges = rows.flatMap((r) => r.task.dependents.map(locatorKey).filter((d) => byKey.has(d)).map((d) => [r.key, d] as const));
+  return new Digraph(byKey.keys(), edges).topologicalOrder().map((key) => byKey.get(key)!);
 }
 
 /** Returns the row's indent in steps, the value of its `--indent` custom property (ui.md, "Customizing the look"). A task stuck on a cycle is not indented. */
