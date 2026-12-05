@@ -183,6 +183,36 @@ far down the list, so the legend gives the count and a *next related* key
   in dark mode, and colors are re-picked for 4.5:1 text contrast on the dark
   surfaces (artboard 4).
 
+## Tag colors
+
+Every tag chip is colored, in the rows, the pane and the rail, so a tag can
+be spotted without reading it. A tag has the same color in every scan and on
+every machine.
+
+- **Common tags:** each tag on a fixed list of common tags has its own
+  palette slot, so no two of them share a color. A slot is a token pair,
+  `--color-tag-N` for the background and `--color-tag-N-text` for the text.
+  The list is in `dashboard/src/web/styles/app.css`.
+- **Any other tag:** a tag off the list gets a soft color. Its hue comes
+  from a hash of the tag's name, and its tokens are `--color-tag-other` and
+  `--color-tag-other-text`. A chip takes their lightness and chroma and uses
+  its own hue, so overriding them changes how pale or strong the soft colors
+  are, not their hue. Two such tags can look alike. The soft colors are
+  paler than the palette's, so a common tag stands out.
+- **Contrast:** every palette pair, and the soft color at every hue, meets
+  the text contrast of "Accessibility" in both themes. The tag's name is
+  always shown, so color is never the only cue.
+- **Changing them:** a user rule that sets a chip's `--tag-color` and
+  `--tag-text-color` pins its tag to a palette slot or to any color (see
+  "Customizing the look"). A project's `.tasks/` carries no colors. The look
+  belongs to the user.
+
+```css
+/* ~/.config/claude-tasks/dashboard.css */
+[data-tag="backend"] { --tag-color: var(--color-tag-3); --tag-text-color: var(--color-tag-3-text); }
+[data-tag="urgent"] { --tag-color: light-dark(#ffd7d7, #5c1d1d); --tag-text-color: light-dark(#6b0f0f, #ffd7d7); }
+```
+
 ## Customizing the look
 
 The look is fully customizable with CSS, as in VS Code (CN9, FR8). The app
@@ -196,7 +226,7 @@ keeps a styling contract that a user stylesheet can rely on.
   color token holds its light and dark value in one `light-dark()`, which
   follows the page's `color-scheme`: the OS preference, or the theme the
   switch sets with `data-theme=light|dark` on `<html>`. That covers colors (surfaces, text,
-  borders, the accent, each status and each emphasis level), fonts and sizes,
+  borders, the accent, each status, each emphasis level and the tags), fonts and sizes,
   spacing, radii and shadows. Overriding a token restyles every part that
   uses it. The token list is part of the contract:
   `dashboard/src/web/styles/tokens.css`.
@@ -233,6 +263,7 @@ keeps a styling contract that a user stylesheet can rely on.
   | `data-resolved` | `task-link` | `false` on a ref in the body that names no open task |
   | `data-group` | `group`, `lane` | `project`, `umbrella`, `no-umbrella`, `cycle` |
   | `data-chip` | `chip` | `tag`, `also-part-of`, `missing-projects`, and in the pane `status` and `part-of` |
+  | `data-tag` | `chip` of a tag | the tag's name |
   | `data-active` | `filter-button` | present while its filter is set |
   | `data-dragging` | `rail-resizer` | present while it is dragged |
   | `data-fill`, `data-tone` | the shapes inside `logo` | `data-fill` on a filled square, `data-tone="blocked"` on the one in the blocked color |
@@ -243,7 +274,9 @@ keeps a styling contract that a user stylesheet can rely on.
   `data-disabled`. A row's nesting depth or stratum is the custom property
   `--indent`. The rail's chosen width is the custom property
   `--rail-width-chosen` on the `body` part. It is absent while the rail has
-  the default width. Class names are internal and can change.
+  the default width. A tag chip's hue is the custom property
+  `--tag-hue`, and its colors are `--tag-color` and `--tag-text-color` (see
+  "Tag colors"). Class names are internal and can change.
 - **Precedence:** all app CSS is in `@layer app`, so any rule in the user
   stylesheet wins without `!important`.
 - **Themes:** a user stylesheet can define its own theme as tokens under

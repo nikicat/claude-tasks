@@ -287,6 +287,62 @@
     white-space: nowrap;
   }
 
+  /* Tag colors (ui.md, "Tag colors") */
+  [data-chip='tag'] {
+    background: var(--tag-color, oklch(from var(--color-tag-other) l c var(--tag-hue)));
+    color: var(--tag-text-color, oklch(from var(--color-tag-other-text) l c var(--tag-hue)));
+
+    &[data-tag='bug'] {
+      --tag-color: var(--color-tag-1);
+      --tag-text-color: var(--color-tag-1-text);
+    }
+
+    &[data-tag='security'] {
+      --tag-color: var(--color-tag-2);
+      --tag-text-color: var(--color-tag-2-text);
+    }
+
+    &[data-tag='audit'] {
+      --tag-color: var(--color-tag-3);
+      --tag-text-color: var(--color-tag-3-text);
+    }
+
+    &[data-tag='test'] {
+      --tag-color: var(--color-tag-4);
+      --tag-text-color: var(--color-tag-4-text);
+    }
+
+    &[data-tag='perf'] {
+      --tag-color: var(--color-tag-5);
+      --tag-text-color: var(--color-tag-5-text);
+    }
+
+    &[data-tag='cleanup'] {
+      --tag-color: var(--color-tag-6);
+      --tag-text-color: var(--color-tag-6-text);
+    }
+
+    &[data-tag='docs'] {
+      --tag-color: var(--color-tag-7);
+      --tag-text-color: var(--color-tag-7-text);
+    }
+
+    &[data-tag='refactor'] {
+      --tag-color: var(--color-tag-8);
+      --tag-text-color: var(--color-tag-8-text);
+    }
+
+    &[data-tag='design'] {
+      --tag-color: var(--color-tag-9);
+      --tag-text-color: var(--color-tag-9-text);
+    }
+
+    &[data-tag='unsmell'] {
+      --tag-color: var(--color-tag-10);
+      --tag-text-color: var(--color-tag-10-text);
+    }
+  }
+
   [data-part='warning-badge'] {
     color: var(--color-warning);
     font-size: var(--font-size-xs);

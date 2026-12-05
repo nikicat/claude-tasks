@@ -8,7 +8,7 @@ import type { Project } from '../../model/project.ts';
 import { isUmbrella, statusCounts } from '../../model/task-graph.ts';
 import { counted } from '../text.ts';
 import { useSetFilter, useSetVisibility, useView } from '../use-view.ts';
-import { ProjectName } from './TaskBits.tsx';
+import { ProjectName, TagChip } from './TaskBits.tsx';
 
 export function Rail() {
   const { board, filter, visibility, visible } = useView();
@@ -66,7 +66,7 @@ export function Rail() {
           {tags.map(({ tag, count }) => (
             <div key={tag} data-part="rail-row">
               <Button data-part="rail-button" aria-pressed={filter.tags.includes(tag)} onPress={() => setFilter({ ...filter, tags: toggled(filter.tags, tag) })}>
-                <span>{tag}</span>
+                <TagChip tag={tag} />
                 <span data-part="count">{count}</span>
               </Button>
             </div>

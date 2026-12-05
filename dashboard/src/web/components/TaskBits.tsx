@@ -2,7 +2,9 @@ import { Button } from 'react-aria-components';
 
 import type { ResolvedTask } from '../../model/task-graph.ts';
 import type { ProjectPath } from '../../model/paths.ts';
+import type { Tag } from '../../model/task.ts';
 import { emphasisLabel, type Emphasis } from '../emphasis.ts';
+import { tagStyle } from '../tag-colors.ts';
 import { useTaskNav } from '../task-nav.ts';
 import { useView } from '../use-view.ts';
 
@@ -19,11 +21,15 @@ export function TaskId({ task, from }: { task: ResolvedTask; from: ProjectPath |
 }
 
 export function Tags({ task }: { task: ResolvedTask }) {
-  return task.task.tags.map((tag) => (
-    <span key={tag} data-part="chip" data-chip="tag">
+  return task.task.tags.map((tag) => <TagChip key={tag} tag={tag} />);
+}
+
+export function TagChip({ tag }: { tag: Tag }) {
+  return (
+    <span data-part="chip" data-chip="tag" data-tag={tag} style={tagStyle(tag)}>
       {tag}
     </span>
-  ));
+  );
 }
 
 /**

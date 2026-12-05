@@ -46,6 +46,32 @@
     --color-chip: light-dark(#efeee9, #2a2a27);
     --color-chip-text: light-dark(#45443f, #c9c8c1);
 
+    /* Tag palette (ui.md, "Tag colors") */
+    --color-tag-1: light-dark(#ffdcd7, #5d2d2a);
+    --color-tag-1-text: light-dark(#642724, #ffd8d4);
+    --color-tag-2: light-dark(#f4c7a3, #4a2200);
+    --color-tag-2-text: light-dark(#5e2f00, #f8d7be);
+    --color-tag-3: light-dark(#f2e8c3, #493c06);
+    --color-tag-3-text: light-dark(#4c3b00, #efe5c0);
+    --color-tag-4: light-dark(#bedcae, #1b3606);
+    --color-tag-4-text: light-dark(#274710, #d0e6c5);
+    --color-tag-5: light-dark(#caf3e0, #0b4834);
+    --color-tag-5-text: light-dark(#004b31, #c7f0dc);
+    --color-tag-6: light-dark(#99dfe3, #00393d);
+    --color-tag-6-text: light-dark(#004a50, #b8e9eb);
+    --color-tag-7: light-dark(#c9eeff, #0b425c);
+    --color-tag-7-text: light-dark(#004365, #c5ebff);
+    --color-tag-8: light-dark(#bbd1ff, #1a2b56);
+    --color-tag-8-text: light-dark(#253a6c, #cedeff);
+    --color-tag-9: light-dark(#ede1ff, #43345c);
+    --color-tag-9-text: light-dark(#453065, #e9deff);
+    --color-tag-10: light-dark(#f1c0e0, #471b3a);
+    --color-tag-10-text: light-dark(#5b284c, #f6d2e9);
+
+    /* Soft tag colors (ui.md, "Tag colors") */
+    --color-tag-other: light-dark(oklch(0.95 0.025 0), oklch(0.3 0.03 0));
+    --color-tag-other-text: light-dark(oklch(0.42 0.06 0), oklch(0.88 0.03 0));
+
     /* Accent */
     --color-accent: light-dark(#2f5fd0, #7aa2f7);
     --color-accent-strong: light-dark(#1e429f, #a9c1fb);

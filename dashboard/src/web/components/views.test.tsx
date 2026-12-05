@@ -5,10 +5,12 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { graph, task } from '../../../test/graphs.ts';
+import { Tag } from '../../model/task.ts';
 import { makeRouter } from '../app.tsx';
 import { Board } from '../board.ts';
 import type { ListedView } from '../listed-view.ts';
 import { BoardSource } from '../snapshot-source.ts';
+import { tagStyle } from '../tag-colors.ts';
 import { TASK_ROUTE } from '../task-nav.ts';
 import { ROW_LISTS } from './RowList.tsx';
 
@@ -237,5 +239,16 @@ describe('styling contract', () => {
     await open(url);
     const found = partsOnPage();
     for (const part of [...COMMON, ...PANE, ...parts]) expect(found, part).toContain(part);
+  });
+
+  it('marks each tag chip with its tag and its hue', async () => {
+    await open('/');
+    const chips = [...document.querySelectorAll<HTMLElement>('[data-chip=tag]')];
+    expect(chips.length).toBeGreaterThan(1);
+    const style = Object.entries(tagStyle(Tag.parse('backend')));
+    for (const chip of chips) {
+      expect(chip.dataset.tag).toBe('backend');
+      for (const [property, value] of style) expect(chip.style.getPropertyValue(property)).toBe(String(value));
+    }
   });
 });
