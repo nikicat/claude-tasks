@@ -54,7 +54,7 @@ dashboard/
       task-nav.ts       # open, maximize, step and copy the ref of the open task (PV6)
       markdown.ts       # remark plugins for the task body: ref links, no title (PV6)
       narrow-screen.ts  # whether the pane is a full-screen dialog (PV6)
-      rail-width.ts     # the rail's chosen width and its bounds from the tokens
+      panel-width.ts    # the chosen widths of the rail and the pane, and their bounds from the tokens
       stored.ts         # a value kept in localStorage, read through its codec
       aria.ts           # helpers over React Aria's types
       text.ts           # English text for counts
@@ -122,7 +122,7 @@ The design needs these components:
 | U5 | Modal dialog / drawer | pane and rail on narrow screens |
 | U6 | Tooltips | icon buttons |
 | U7 | Toast | Rescan errors |
-| U8 | Window splitter: drag, arrow keys, Home and End | the rail's edge |
+| U8 | Window splitter: drag, arrow keys, Home and End | the edges of the rail and the task pane |
 
 How the candidates cover them (all unstyled and accessible; styling stays
 ours, through tokens):
@@ -163,7 +163,7 @@ that first uses them.
 | mdast-util-from-markdown | 2.1.0 | plus micromark-extension-frontmatter 2.0.0, mdast-util-frontmatter 2.0.1, mdast-util-to-string 4.0.0, unist-util-visit 5.2.0, @types/mdast 4.0.4 |
 | ini | 7.0.0 | the git adapter's config reader (origin URL); plus @types/ini 4.1.1 |
 | react-aria-components | 1.23.0 | all UI primitives, including the row collections (§ UI components) |
-| react-aria | 3.54.0 | the hooks under react-aria-components, used for the rail splitter (U8). Kept at the version that react-aria-components 1.23.0 pins, so only one copy is installed |
+| react-aria | 3.54.0 | the hooks under react-aria-components, used for the splitters (U8). Kept at the version that react-aria-components 1.23.0 pins, so only one copy is installed |
 | react-markdown | 10.1.0 | plus remark-gfm 4.0.1 and mdast-util-find-and-replace 3.0.5, for the task pane's body |
 | vitest | 5.1.2 | plus @testing-library/react 16.3.3 and jsdom 31.0.1 for the component tests |
 | stylelint | 18.2.0 | rule R2: no raw visual values outside `tokens.css`. *Later*, with the theme switch |

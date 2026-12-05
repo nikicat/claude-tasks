@@ -9,6 +9,7 @@ import { Tag } from '../../model/task.ts';
 import { makeRouter } from '../app.tsx';
 import { Board } from '../board.ts';
 import type { ListedView } from '../listed-view.ts';
+import { PANE, PanelWidth } from '../panel-width.ts';
 import { BoardSource } from '../snapshot-source.ts';
 import { tagStyle } from '../tag-colors.ts';
 import { TASK_ROUTE } from '../task-nav.ts';
@@ -46,6 +47,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  localStorage.clear();
 });
 
 // A scan whose root directory is itself a project, whose path is `.`.
@@ -197,6 +199,36 @@ describe('Task pane', () => {
     expect(relationIds('steps')).toEqual([]);
   });
 
+  it('takes its stored width, and double-click on its splitter gives back the default', async () => {
+    PANE.stored.set(PanelWidth.parse(500));
+    await open('/?sel=api%2Fbbbbb');
+    const body = document.querySelector<HTMLElement>('[data-part=body]')!;
+    expect(body.style.getPropertyValue('--pane-width-chosen')).toBe('500px');
+    await act(async () => fireEvent.doubleClick(screen.getByRole('separator', { name: 'Resize selected task' })));
+    expect(body.style.getPropertyValue('--pane-width-chosen')).toBe('');
+    expect(PANE.stored.get()).toBeNull();
+  });
+
+  it('stores no width when Up or Down is pressed on its splitter', async () => {
+    await open('/?sel=api%2Fbbbbb');
+    const splitter = screen.getByRole('separator', { name: 'Resize selected task' });
+    // jsdom loads no stylesheet, so the splitter gets its tokens inline.
+    splitter.style.setProperty(PANE.tokens.preset, '440px');
+    splitter.style.setProperty(PANE.tokens.min, '320px');
+    splitter.style.setProperty(PANE.tokens.max, '720px');
+    await act(async () => {
+      splitter.focus();
+      fireEvent.keyDown(splitter, { key: 'ArrowUp' });
+      fireEvent.keyUp(splitter, { key: 'ArrowUp' });
+    });
+    expect(PANE.stored.get()).toBeNull();
+  });
+
+  it('has no splitter while no task is selected', async () => {
+    await open('/');
+    expect(screen.queryByRole('separator', { name: 'Resize selected task' })).toBeNull();
+  });
+
   it('opens the Task view of a task in the root project', async () => {
     await open('/t/./aaaaa', { on: rootBoard });
     expect(pane().querySelector('[data-part=pane-title]')!.textContent).toBe('T');
@@ -249,14 +281,14 @@ describe('Strata', () => {
 
 describe('styling contract', () => {
   const partsOnPage = () => new Set([...document.querySelectorAll<HTMLElement>('[data-part]')].map((e) => e.dataset.part));
-  const COMMON = ['app', 'header', 'view-switch', 'search', 'rail', 'rail-row', 'rail-button', 'eye', 'toolbar', 'legend', 'status-icon', 'related-label'];
+  const COMMON = ['app', 'header', 'view-switch', 'search', 'rail', 'resizer', 'rail-row', 'rail-button', 'eye', 'toolbar', 'legend', 'status-icon', 'related-label'];
 
-  const PANE = ['pane', 'pane-bar', 'pane-actions', 'pane-heading', 'pane-title', 'pane-chips', 'pane-path', 'dep-list', 'dep-heading', 'dep-rows', 'dep-row', 'task-body', 'task-link'];
+  const PANE_PARTS = ['pane', 'pane-bar', 'pane-actions', 'pane-heading', 'pane-title', 'pane-chips', 'pane-path', 'dep-list', 'dep-heading', 'dep-rows', 'dep-row', 'task-body', 'task-link'];
 
   it('renders the main parts of the Task view', async () => {
     await open('/t/api/bbbbb');
     const found = partsOnPage();
-    for (const part of [...PANE, 'pane-main', 'pane-relations', 'pane-position']) expect(found, part).toContain(part);
+    for (const part of [...PANE_PARTS, 'pane-main', 'pane-relations', 'pane-position']) expect(found, part).toContain(part);
   });
 
   it.each([
@@ -265,7 +297,9 @@ describe('styling contract', () => {
   ])('renders the main parts on %s', async (url, parts) => {
     await open(url);
     const found = partsOnPage();
-    for (const part of [...COMMON, ...PANE, ...parts]) expect(found, part).toContain(part);
+    for (const part of [...COMMON, ...PANE_PARTS, ...parts]) expect(found, part).toContain(part);
+    const panels = [...document.querySelectorAll<HTMLElement>('[data-part=resizer]')].map((e) => e.dataset.panel);
+    expect(panels.sort()).toEqual(['pane', 'rail']);
   });
 
   it('marks each tag chip with its tag and its hue', async () => {

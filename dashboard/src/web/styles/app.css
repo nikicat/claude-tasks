@@ -90,22 +90,28 @@
     }
   }
 
+  /* The body grid gives the rail and the side pane their columns. The splitters
+     are placed with the same --rail-width and --pane-width. */
   [data-part='body'] {
     --rail-width: clamp(var(--size-rail-min), var(--rail-width-chosen, var(--size-rail)), var(--size-rail-max));
+    --pane-width: clamp(var(--size-pane-min), var(--pane-width-chosen, var(--size-pane)), var(--size-pane-max));
 
     position: relative;
     display: grid;
-    grid-template-columns: var(--rail-width) minmax(0, 1fr) auto;
+    grid-template-columns: var(--rail-width) minmax(0, 1fr);
     min-height: 0;
+
+    &:has(> [data-part='pane'][data-variant='side']) {
+      grid-template-columns: var(--rail-width) minmax(0, 1fr) var(--pane-width);
+    }
   }
 
-  /* Centered on the line between the rail and the main area. */
-  [data-part='rail-resizer'] {
+  /* Each splitter is centered on the line between its panel and the main area. */
+  [data-part='resizer'] {
     position: absolute;
     inset-block: 0;
-    left: calc(var(--rail-width) - var(--size-rail-resizer) / 2);
     z-index: 1;
-    width: var(--size-rail-resizer);
+    width: var(--size-resizer);
     cursor: col-resize;
     touch-action: none;
 
@@ -123,7 +129,15 @@
     }
   }
 
-  :root:has([data-part='rail-resizer'][data-dragging]) {
+  [data-part='resizer'][data-panel='rail'] {
+    left: calc(var(--rail-width) - var(--size-resizer) / 2);
+  }
+
+  [data-part='resizer'][data-panel='pane'] {
+    right: calc(var(--pane-width) - var(--size-resizer) / 2);
+  }
+
+  :root:has([data-part='resizer'][data-dragging]) {
     cursor: col-resize;
     user-select: none;
   }
@@ -812,7 +826,6 @@
     background: var(--color-surface);
 
     &[data-variant='side'] {
-      width: var(--size-pane);
       padding: var(--space-8) var(--space-8) var(--space-8);
       border-left: var(--size-border) solid var(--color-border);
     }
@@ -1056,7 +1069,6 @@
     }
 
     [data-part='pane'] {
-      width: auto;
       border: 0;
     }
   }
@@ -1077,7 +1089,7 @@
     }
 
     [data-part='rail-frame'],
-    [data-part='rail-resizer'] {
+    [data-part='resizer'][data-panel='rail'] {
       display: none;
     }
 

@@ -4,9 +4,10 @@
  */
 
 /*
- * The rail's default width and its limits are registered as lengths, and
- * their initial values here are the tokens' values. The splitter reads them
- * back (ui.md, "Layout"), and a registered length always computes to pixels.
+ * The default widths of the rail and the task pane, and their limits, are
+ * registered as lengths, so a user stylesheet can give them in any unit (ui.md,
+ * "Customizing the look") and they still compute to pixels. Their values are
+ * the initial values below, not set in :root.
  */
 @property --size-rail {
   syntax: '<length>';
@@ -24,6 +25,24 @@
   syntax: '<length>';
   inherits: true;
   initial-value: 480px;
+}
+
+@property --size-pane {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 440px;
+}
+
+@property --size-pane-min {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 320px;
+}
+
+@property --size-pane-max {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 720px;
 }
 
 @layer app {
@@ -129,9 +148,9 @@
     --size-icon: 14px;
     --size-row: 36px;
     --size-id: 64px;
-    /* --size-rail, --size-rail-min and --size-rail-max are registered at the
-       top of this file. */
-    --size-rail-resizer: 8px;
+    /* The default widths and the limits of the rail and the task pane are
+       registered at the top of this file. */
+    --size-resizer: 8px;
     --size-search: 520px;
     --size-search-basis: 280px;
     --size-title-basis: 180px;
@@ -140,7 +159,6 @@
     --size-swatch: 12px;
     --offset-swatch: -2px;
     --size-relations: 150px;
-    --size-pane: 400px;
     --size-pane-relations: 380px;
     --size-reading: 760px;
     --size-nest-step: 22px;

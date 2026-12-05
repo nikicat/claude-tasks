@@ -1,4 +1,4 @@
-// The frame every view shares: header, rail and main area (ui.md, "Layout").
+// The frame that every view shares (ui.md, "Layout").
 
 import { Link, Outlet, useRouterState } from '@tanstack/react-router';
 import { useEffect, useRef, useState } from 'react';
@@ -8,14 +8,14 @@ import { isShown, NO_SEARCH, SearchText } from '../../model/filter.ts';
 import { useHotkeys } from '../hotkeys.ts';
 import { rememberView, ViewHref } from '../last-view.ts';
 import { VIEW_PATHS } from '../listed-view.ts';
-import { railStyle } from '../rail-width.ts';
+import { PANE, RAIL } from '../panel-width.ts';
 import { RowNav, RowNavContext } from '../row-nav.ts';
 import { useSetFilter, useSetVisibility, useView, useViewState, ViewContext } from '../use-view.ts';
 import { counted, plural } from '../text.ts';
 import { filterParams, withDefaults } from '../view-search.ts';
 import { TaskNavContext, useTaskNav, useTaskNavState } from '../task-nav.ts';
 import { Rail } from './Rail.tsx';
-import { RailResizer, useRailSize } from './RailResizer.tsx';
+import { Resizer, usePanelSize } from './Resizer.tsx';
 import { SidePane } from './TaskPane.tsx';
 
 export function Shell() {
@@ -30,7 +30,8 @@ function Frame() {
   const { board } = useView();
   const [nav] = useState(() => new RowNav());
   const search = useRef<HTMLInputElement>(null);
-  const railSize = useRailSize();
+  const railSize = usePanelSize(RAIL);
+  const paneSize = usePanelSize(PANE);
   const taskNav = useTaskNavState();
   useHotkeys(nav, taskNav, search);
 
@@ -42,15 +43,15 @@ function Frame() {
       <TaskNavContext.Provider value={taskNav}>
       <div data-part="app">
         <Header searchRef={search} />
-        <div data-part="body" style={railStyle(railSize.width)}>
+        <div data-part="body" style={{ ...railSize.style, ...paneSize.style }}>
           <aside data-part="rail-frame">
             <Rail />
           </aside>
-          <RailResizer size={railSize} />
+          <Resizer size={railSize} />
           <main data-part="main">
             <Outlet />
           </main>
-          <SidePane />
+          <SidePane size={paneSize} />
         </div>
       </div>
       </TaskNavContext.Provider>

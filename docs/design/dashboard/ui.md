@@ -24,15 +24,21 @@ All views share one frame:
 - **Rail:** the projects under the heading *Projects*, with open counts and
   an eye toggle on each (see "Projects"), quick filters (*Ready to start*,
   which is `status=ready`, and *Umbrellas*, which is `only=umbrellas`) and
-  tags. Each entry is a filter shortcut. Its right edge is a splitter
-  (`role="separator"`): drag it, or focus it and use Left/Right to resize the
-  rail, Home/End for the limits, and double-click for the default width.
-  The width is a per-browser preference kept in local storage, like the
-  theme (fr-dp.md, rule R3), so a shared link does not carry it. The default
-  and the limits are the tokens `--size-rail`, `--size-rail-min` and
-  `--size-rail-max`.
+  tags. Each entry is a filter shortcut. Its right edge is a splitter (see
+  "Splitters"). The default width and the limits are the tokens
+  `--size-rail`, `--size-rail-min` and `--size-rail-max`.
 - **Task pane:** open when `sel` is set. It closes with ✕ or `Esc`, and
-  maximizes into the Task view.
+  maximizes into the Task view. Its left edge is a splitter (see
+  "Splitters"). The default width and the limits are the tokens
+  `--size-pane`, `--size-pane-min` and `--size-pane-max`.
+- **Splitters** (`role="separator"`): the rail and the task pane are the two
+  panels, and each one has a splitter. Drag a splitter to resize its panel. A
+  splitter that has focus also responds to keys. Left and Right move it. Home
+  makes the panel as narrow as it can be, and End makes it as wide as it can
+  be. A double-click on the splitter restores the panel's default width. The
+  width that you choose for each panel is a per-browser preference. It is kept
+  in local storage, like the theme (fr-dp.md, rule R3), so a shared link does
+  not carry it.
 - **Narrow screens** (< 900 px): the rail becomes a menu button, and the pane
   becomes a full-screen dialog. The menu has the default width, not the chosen
   one.
@@ -228,8 +234,9 @@ keeps a styling contract that a user stylesheet can rely on.
   switch sets with `data-theme=light|dark` on `<html>`. That covers colors (surfaces, text,
   borders, the accent, each status, each emphasis level and the tags), fonts and sizes,
   spacing, radii and shadows. Overriding a token restyles every part that
-  uses it. The token list is part of the contract:
-  `dashboard/src/web/styles/tokens.css`.
+  uses it. A user stylesheet may give the default widths and the limits of
+  the rail and the task pane in any length unit. The token list is part of
+  the contract: `dashboard/src/web/styles/tokens.css`.
 - **Parts and states:** every component carries `data-part`, and the app's
   own CSS selects on the parts and states listed here. It also selects plain
   HTML elements inside a part, such as the task's Markdown under `task-body`
@@ -237,7 +244,7 @@ keeps a styling contract that a user stylesheet can rely on.
 
   | Where | Parts |
   |---|---|
-  | Frame | `app`, `header`, `logo`, `view-switch`, `segment`, `search`, `key-hint`, `header-end`, `visibility-note`, `scanned`, `body`, `main`, `rail-frame`, `rail-resizer`, `rail-menu-button`, `rail-modal` |
+  | Frame | `app`, `header`, `logo`, `view-switch`, `segment`, `search`, `key-hint`, `header-end`, `visibility-note`, `scanned`, `body`, `main`, `rail-frame`, `resizer`, `rail-menu-button`, `rail-modal` |
   | Rail | `rail`, `rail-section`, `rail-heading`, `rail-row`, `rail-button`, `eye`, `count` |
   | Toolbar | `toolbar`, `filter-button`, `popover`, `menu-item`, `totals`, `total`, `grouping`, `segmented`, `legend`, `legend-key`, `legend-swatch`, `legend-hidden`, `legend-hint` |
   | List | `list`, `group`, `group-header`, `group-title`, `group-counts`, `task-row`, `task-id` (holding `ref-project`, such as `billing#`, `ref-id`, such as `T7kq2x`, and `ref-path`, the target's project path (data.md, "Ref grammar")), `task-title`, `relations` |
@@ -265,18 +272,21 @@ keeps a styling contract that a user stylesheet can rely on.
   | `data-chip` | `chip` | `tag`, `also-part-of`, `missing-projects`, and in the pane `status` and `part-of` |
   | `data-tag` | `chip` of a tag | the tag's name |
   | `data-active` | `filter-button` | present while its filter is set |
-  | `data-dragging` | `rail-resizer` | present while it is dragged |
+  | `data-panel` | `resizer` | `rail`, `pane`: the panel the splitter resizes |
+  | `data-dragging` | `resizer` | present while it is dragged |
   | `data-fill`, `data-tone` | the shapes inside `logo` | `data-fill` on a filled square, `data-tone="blocked"` on the one in the blocked color |
   | `data-outline`, `data-dashed` | the shapes inside `status-icon` | `data-outline` on an outlined shape, `data-dashed` on a dashed one |
 
   React Aria adds its own: `data-selected`, `data-focused`,
   `data-focus-visible`, `data-focus-within`, `data-hovered` and
   `data-disabled`. A row's nesting depth or stratum is the custom property
-  `--indent`. The rail's chosen width is the custom property
-  `--rail-width-chosen` on the `body` part. It is absent while the rail has
-  the default width. A tag chip's hue is the custom property
-  `--tag-hue`, and its colors are `--tag-color` and `--tag-text-color` (see
-  "Tag colors"). Class names are internal and can change.
+  `--indent`. The chosen widths of the rail and the task pane are the custom
+  properties `--rail-width-chosen` and `--pane-width-chosen` on the `body`
+  part. Each is set once the user chooses a width for its panel (see
+  "Splitters" under "Layout"). It is absent while no width is chosen. A tag
+  chip's hue is the custom property `--tag-hue`, and its colors are
+  `--tag-color` and `--tag-text-color` (see "Tag colors"). Class names are
+  internal and can change.
 - **Precedence:** all app CSS is in `@layer app`, so any rule in the user
   stylesheet wins without `!important`.
 - **Themes:** a user stylesheet can define its own theme as tokens under

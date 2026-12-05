@@ -18,6 +18,7 @@ import { useProvided } from '../provided.ts';
 import { placeOf, useTaskNav, type PaneVariant } from '../task-nav.ts';
 import { useView } from '../use-view.ts';
 import { StatusIcon } from './StatusIcon.tsx';
+import { Resizer, type PanelSize } from './Resizer.tsx';
 import { ClearSelectionButton, Tags, TaskId } from './TaskBits.tsx';
 
 const PANE_LABEL = 'Selected task';
@@ -36,13 +37,20 @@ PaneContext.displayName = 'PaneContext';
 
 const usePane = (): OpenPane => useProvided(PaneContext);
 
-// The side pane sits beside the main area, or in a dialog on a narrow screen
-// (ui.md, "Layout"). The Task view has none.
-export function SidePane() {
+// Returns the task pane beside the main area on a wide screen, and in a
+// full-screen dialog on a narrow screen (ui.md, "Layout"). It returns nothing
+// while no task is open, or while the open task is shown in the Task view.
+export function SidePane({ size }: { size: PanelSize }) {
   const nav = useTaskNav();
   const narrow = useNarrowScreen();
   const open = placeOf(nav.opened) === 'side';
-  if (!narrow) return open ? <TaskPane /> : null;
+  if (!narrow)
+    return open ? (
+      <>
+        <Resizer size={size} />
+        <TaskPane />
+      </>
+    ) : null;
   return (
     <Modal data-part="pane-modal" isDismissable isOpen={open} onOpenChange={(isOpen) => !isOpen && nav.close()}>
       <Dialog data-part="pane-dialog" aria-label={PANE_LABEL}>
