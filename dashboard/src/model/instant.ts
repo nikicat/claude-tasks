@@ -1,5 +1,4 @@
-// Times are Temporal values in the model and ISO 8601 strings on the wire
-// (docs/adr/0002-temporal-for-time.md).
+// Times are Temporal values in the model and ISO 8601 strings on the wire (ADR 0002).
 
 import { z } from 'zod';
 

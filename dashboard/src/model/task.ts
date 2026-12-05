@@ -23,11 +23,11 @@ export const PlainText = z.string().brand<'PlainText'>();
 export type PlainText = z.infer<typeof PlainText>;
 
 // A task's own status. Whether it is blocked is not a property of the task but
-// of its deps, so it is derived, never written (docs/adr/0005-blocked-is-derived.md).
+// of its deps, so it is derived, never written (ADR 0005).
 export const Status = z.enum(['todo', 'doing']);
 export type Status = z.infer<typeof Status>;
 
-// A `blocked` status, written before ADR 0005, reads as todo (docs/adr/0005-blocked-is-derived.md).
+// A `blocked` status, written before ADR 0005, reads as todo.
 const LEGACY_BLOCKED = 'blocked';
 
 export const StatusField = z.discriminatedUnion('kind', [

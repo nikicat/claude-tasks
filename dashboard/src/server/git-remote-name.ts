@@ -1,7 +1,7 @@
 // The git adapter names a project that is itself a git checkout by its origin
 // remote, as the tasks skill names repos (skills/tasks/SKILL.md, "Referring to
 // tasks"). It reads git's files and runs no git command; nothing else in the
-// dashboard knows about git (docs/adr/0004-no-vcs-dependency.md).
+// dashboard knows about git (ADR 0004).
 
 import { readFile, stat } from 'node:fs/promises';
 import { dirname } from 'node:path';

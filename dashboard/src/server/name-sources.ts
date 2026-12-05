@@ -1,5 +1,5 @@
 // A project is named by its directory unless an optional name source, such as a
-// VCS adapter, recognizes it and knows a better name (docs/adr/0004-no-vcs-dependency.md).
+// VCS adapter, recognizes it and knows a better name (ADR 0004).
 
 import { basename } from 'node:path';
 

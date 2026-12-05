@@ -1,5 +1,5 @@
 // Domain types are zod schemas, so a value of one exists only after its schema
-// has checked it (docs/adr/0003-zod-schemas-define-domain-types.md).
+// has checked it (ADR 0003).
 
 import { z } from 'zod';
 

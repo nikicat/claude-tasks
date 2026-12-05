@@ -1,5 +1,5 @@
 // A project is a directory that holds a `.tasks/` directory. Nothing else about
-// it is assumed, version control included (docs/adr/0004-no-vcs-dependency.md).
+// it is assumed, version control included (ADR 0004).
 
 import { z } from 'zod';
 

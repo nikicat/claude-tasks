@@ -1,5 +1,5 @@
 // The browser entry. Temporal comes first: the model's schemas use it when they
-// load, and a browser without it gets the polyfill (docs/adr/0002-temporal-for-time.md).
+// load, and a browser without it gets the polyfill (ADR 0002).
 
 if (!('Temporal' in globalThis)) {
   const { Temporal } = await import('temporal-polyfill');

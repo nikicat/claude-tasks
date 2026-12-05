@@ -1,6 +1,5 @@
 // One scan of a directory. Its schema's encode is what the server sends and its
-// decode is what the browser reads, so both edges check the same shape
-// (docs/adr/0003-zod-schemas-define-domain-types.md).
+// decode is what the browser reads, so both edges check the same shape (ADR 0003).
 
 import { z } from 'zod';
 

@@ -1,5 +1,5 @@
 // A project is named by its directory, unless an optional source such as a VCS
-// adapter knows a better name (docs/adr/0004-no-vcs-dependency.md).
+// adapter knows a better name (ADR 0004).
 
 import { z } from 'zod';
 
@@ -7,8 +7,7 @@ import { z } from 'zod';
 export const NAME_PATTERN = String.raw`[A-Za-z0-9_.-]+`;
 
 // The optional first part of a project name. It tells apart projects with the
-// same short name, and a ref without one resolves in the referring project's
-// namespace (docs/design/dashboard/data.md, "Ref grammar").
+// same short name. A ref without one resolves as namedKey says.
 export const Namespace = z.string().regex(new RegExp(`^${NAME_PATTERN}$`)).brand<'Namespace'>();
 export type Namespace = z.infer<typeof Namespace>;
 

@@ -97,11 +97,9 @@ The pane maximized into the main area:
 
 ## Projects
 
-A project is a directory that holds `.tasks/`, found at any depth under the
-scan root (ADR 0004). It is identified by its path relative to the root and
-named by its directory, or by an optional name source such as the git adapter
-(data.md). Several projects can share a name, such as a clone and its
-worktree.
+Projects are found, identified and named as README.md, "Decisions so far"
+says. Several projects can share a name (data.md, "Snapshot
+(server → client)").
 
 - **Rail:** one row per project under the heading *Projects*, labelled by its
   name. When several projects share a name, each label adds its path.
@@ -140,7 +138,7 @@ type Visibility =
   | *All projects*, or `Esc` in the rail | back to `all` |
 
 - **Shown state.** A row outside the visible set stays in the rail, dimmed,
-  with its counts. While anything is filtered, the header says "3 of 46
+  with its counts. While some projects are hidden, the header says "3 of 46
   projects · Reset".
 - **Persistence.** The URL is the only state. The browser remembers the last
   URL per scan root (`localStorage`), and opening the dashboard without a hash

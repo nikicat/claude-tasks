@@ -3,7 +3,7 @@
 ## Input
 
 The task files are those of the skill (`skills/tasks/SKILL.md`):
-`<project>/.tasks/<id>-<slug>.md`, where a project is any directory that holds `.tasks/`. Ids are 5 characters from `0-9a-z`, or legacy
+`<project>/.tasks/<id>-<slug>.md`, for each project (README.md, "Decisions so far"). Ids are 5 characters from `0-9a-z`, or legacy
 4 digits. New ids avoid `i l o u`, but older ids may contain them, so readers
 accept all of `0-9a-z`. A file in `.tasks/` is a task when its name has the form
 `*-*.md`. A file of that form whose prefix is not an id is reported as a
@@ -44,7 +44,7 @@ R4). The schemas are in `dashboard/src/model/` (`snapshot.ts`, `project.ts`,
 {
   "scannedAt": "2026-12-02T10:00:00.123456789Z",   // a Temporal.Instant (ADR 0002)
   "root": "/home/u/src",               // the cwd or the directory passed in
-  "projects": [{                      // one per directory holding .tasks/, at any depth
+  "projects": [{                      // one per project
     "path": "acme/api",                // relative to root; "." for the root itself
     "name": {"kind": "qualified", "namespace": "acme", "name": "api"},   // or {"kind": "bare", "name": "scratch"}
     "key": "acme/api",                 // the name as refs write it ("Resolution"); "scratch" for a bare name
@@ -68,8 +68,7 @@ R4). The schemas are in `dashboard/src/model/` (`snapshot.ts`, `project.ts`,
 }
 ```
 
-Only directories that hold `.tasks/` are projects. A project is named by its
-directory unless an optional name source knows better (ADR 0004). Today the
+Projects are found and named as README.md, "Decisions so far" says. Today the
 git adapter gives a git checkout a qualified name from its origin remote (the
 remote's owner as the namespace), so a
 clone and its worktrees share a name while staying separate projects. A task
@@ -80,7 +79,7 @@ projects are visible (ui.md, "Visibility").
 
 ```
 ref      = [ [ namespace "/" ] name "#" ] "T" id
-id       = 5( digit / "a"-"z" ) / 4digit      ; new ids avoid i l o u
+id       = 5( digit / "a"-"z" ) / 4digit
 ```
 
 Each form resolves relative to the **referring** task's project:
@@ -129,9 +128,9 @@ stratum, planning status and related set.
 - **Edges:** an edge *A → B* ("B waits on A") exists for each `open` dep A of
   B. Only open edges feed dependents, stratum, planning status and related.
 - **Self-deps:** dropped, with a problem.
-- **Duplicate ids** in a project: both tasks are kept and get a problem. The
-  scanner keeps both and reports nothing. A ref
-  resolves to the first by file name.
+- **Duplicate ids** in a project: the scanner keeps both files, and
+  resolution gives each a `duplicate-id` problem. A ref resolves to the first
+  by file name.
 - **Umbrella:** a task that is the target of at least one `partOf` ref from
   an open task. Its *steps* are those tasks. An umbrella's open deps are
   normally its steps, but steps come from `partOf`, not from `deps`.

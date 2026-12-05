@@ -80,10 +80,10 @@ adds an entry above the diagonal:
 
 | FR | | DP | |
 |---|---|---|---|
-| FR1.1 | Find the projects | DP1.1 | The scan root is the current directory or the one given to the command (C9). A recursive `**/.tasks` search at any depth: every directory holding a `.tasks/` directory is a project, nested ones (submodules, vendored copies) included. Hidden directories and `node_modules` are skipped: installed dependencies can carry their own `.tasks/`, and they are not the user's projects |
+| FR1.1 | Find the projects | DP1.1 | The scan root is the current directory or the one given to the command (C9). A recursive `**/.tasks` search at any depth finds the projects (README.md, "Decisions so far"), nested ones (submodules, vendored copies) included. Hidden directories and `node_modules` are skipped: installed dependencies can carry their own `.tasks/`, and they are not the user's projects |
 | FR1.2 | Name each project | DP1.2 | The directory name, unless an optional name source recognizes the directory. Today's one source, the git adapter, reads the origin remote from git's files and gives a qualified name, `namespace/name`, with the remote's owner as the namespace (ADR 0004) |
-| FR1.3 | Keep every project apart | DP1.3 | Each project is its own entry, identified by its path relative to the scan root. Projects can share a name (a clone and its worktree under the git adapter). Each task records its project |
-| FR1.4 | Read every task in the chosen clones | DP1.4 | Glob `.tasks/*-*.md`; front-matter subset parser; title and section splitter |
+| FR1.3 | Keep every project apart | DP1.3 | Each project is its own entry, identified by its path relative to the scan root. Projects can share a name (data.md, "Snapshot (server → client)"). Each task records its project |
+| FR1.4 | Read every task of every project | DP1.4 | Glob `.tasks/*-*.md`; `yaml` + zod for the front matter; mdast for the title and sections |
 | FR1.5 | Never fail on bad data | DP1.5 | Typed per-task and per-project `problems` lists (data.md). A name source that cannot read its files recognizes nothing, so the project keeps its directory name. The scan never raises for content errors |
 
 ```
@@ -208,7 +208,7 @@ them.
 | FR | | DP | |
 |---|---|---|---|
 | FR8.1 | Change any visual value | DP8.1 | The DP7 tokens are a documented, stable list (ui.md, "Customizing the look") |
-| FR8.2 | Target any part of the UI | DP8.2 | Every component carries `data-part="<name>"`, and its state is in data attributes (`data-status`, `data-emphasis`, `data-selected`, `data-visible`, plus React Aria's own). The list of parts is documented |
+| FR8.2 | Target any part of the UI | DP8.2 | Every component carries `data-part="<name>"`, and its state is in data attributes and `aria-pressed` (ui.md, "Customizing the look"). The list of parts is documented |
 | FR8.3 | Win over the app's styles without `!important` | DP8.3 | All app CSS is in `@layer app`; unlayered user CSS beats any layered rule |
 | FR8.4 | Apply the user's CSS every time | DP8.4 | The server serves `$XDG_CONFIG_HOME/claude-tasks/dashboard.css` (default `~/.config/claude-tasks/dashboard.css`) as `/user.css`, read on each request, and the page links it last. A missing file is an empty stylesheet |
 
@@ -231,7 +231,7 @@ information content was chosen:
 
 | Choice | Rejected | Why the chosen one carries less information |
 |---|---|---|
-| No VCS dependency: projects are directories with `.tasks/`, VCS names only through optional name sources (ADR 0004) | Deletion history for closed/unknown; git-based discovery, remotes and branches | One dep state fewer, no subprocesses, works under any VCS or none, no depth limit |
+| No VCS dependency: VCS names only through optional name sources (ADR 0004; projects: README.md, "Decisions so far") | Deletion history for closed/unknown; git-based discovery, remotes and branches | One dep state fewer, no subprocesses, works under any VCS or none, no depth limit |
 | Two dep lists in the pane | Neighbourhood graph | No layout, no edges, nothing to keep in sync with the list |
 | One Strata layout | Rows and columns, with a toggle | One renderer and one set of tests |
 | Resolution and derivation in one shared module | Separate server and client implementations | Each rule is written once (R4) |

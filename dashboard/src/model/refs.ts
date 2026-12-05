@@ -64,7 +64,11 @@ export function refText(ref: Ref): WrittenRef {
   return WrittenRef.parse(`${refProjectText(ref) ?? ''}${idText(ref.id)}`);
 }
 
-/** Returns the key of the project that a ref names. A ref without a namespace is read from the referring project (data.md, "Ref grammar"). */
+/**
+ * Returns the key of the project that a ref names. A ref without a namespace
+ * takes the referring project's namespace, and names a bare project when the
+ * referring project has none (data.md, "Ref grammar").
+ */
 export function namedKey(ref: Extract<Ref, { kind: 'qualified' }>): ProjectKey;
 export function namedKey(ref: Exclude<Ref, { kind: 'local' }>, referring: ProjectName): ProjectKey;
 export function namedKey(ref: Exclude<Ref, { kind: 'local' }>, referring?: ProjectName): ProjectKey {
