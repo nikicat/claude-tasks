@@ -14,7 +14,7 @@ including those of deleted tasks. In references the id is written `T7kq2x`
 
 ```markdown
 ---
-status: todo                 # todo | doing | blocked
+status: todo                 # todo | doing; blocked or ready comes from deps
 deps: [Tc9wdr, other-repo#Tm3xaj]   # optional; other-repo = same-owner repo name, or owner/repo
 due: 2026-11-07              # optional
 tags: [backend]              # optional
@@ -32,7 +32,10 @@ Only the title is required; use the sections as the task grows.
 
 ## Workflow
 
-- **Start / block:** edit `status:`. Write blockers in `deps` or in the body.
+- **Start:** set `status: doing`.
+- **Waiting:** list the tasks it waits on in `deps`. A task is blocked while
+  one of them is open and ready once all are closed, so never write
+  `status: blocked`. Write other blockers in the body.
 - **Multistep work:** one task per step. Turn the original task into an
   umbrella whose `deps` lists the step tasks, and write `part of Txxxxx` in
   each step's body.

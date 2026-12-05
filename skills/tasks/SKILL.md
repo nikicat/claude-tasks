@@ -1,6 +1,6 @@
 ---
 name: tasks
-description: Track tasks as plain Markdown files in each repo's `.tasks/`. One file per open task, deleted when done, with git history as the archive. Cross-repo deps via `repo#Tid`, and an overview by scanning ~/src. Promotes ad-hoc work to a tracked task when it outgrows the session. Use when the user wants to add, list, start, block, or finish a task, asks "what's open/next", wants to plan their day/week across projects, wants task tracking set up in a repo, references a task id like T7kq2x, api#Tm3xaj or owner/repo#Tm3xaj, or when working in a repo that has `.tasks/`.
+description: Track tasks as plain Markdown files in each repo's `.tasks/`. One file per open task, deleted when done, with git history as the archive. Cross-repo deps via `repo#Tid`, and an overview by scanning ~/src. Promotes ad-hoc work to a tracked task when it outgrows the session. Use when the user wants to add, list, start, or finish a task, or make one wait on another, asks "what's open/next", wants to plan their day/week across projects, wants task tracking set up in a repo, references a task id like T7kq2x, api#Tm3xaj or owner/repo#Tm3xaj, or when working in a repo that has `.tasks/`.
 ---
 
 # Tasks as files in git
@@ -32,7 +32,7 @@ directory.
 
 ```markdown
 ---
-status: todo                              # todo | doing | blocked
+status: todo                              # todo | doing; blocked or ready comes from deps
 deps: [Tc9wdr, billing#Tm3xaj]              # optional
 due: 2026-11-07                           # optional
 tags: [backend]                           # optional
@@ -94,7 +94,8 @@ same file open and rewrite its State and Next after each step. Instead:
 
 1. Turn it into an **umbrella task**. Keep its Goal and the Decisions or
    Ruled out entries that apply to the whole effort. Replace State and Next
-   with a short note on how the steps fit together. Set it to `blocked`.
+   with a short note on how the steps fit together. It stays `todo`: its
+   deps make it blocked while any step is open (see Dependency state).
 2. File each step as **a new task** with its own id. Give each one its own
    Goal, and add `part of T7kq2x` (the umbrella's id) to its body. When one
    step has to wait for another, put that step in its `deps`.
@@ -188,8 +189,11 @@ repos, because teammates can't resolve it.
 3. Otherwise (not cloned, or the id never existed) → **unknown**. Report it.
    Don't treat it as done.
 
-A `blocked` task whose deps are all done is **ready**: say so, and offer to
-set it back to `todo`.
+**Blocked and ready come from the deps**, never from `status:`. A `todo` task
+is **blocked** while any of its deps is open, and **ready** when none is. An
+unknown dep doesn't block, but report it. Never write `status: blocked`: it
+repeats `deps` and goes stale when a dep closes. A file that still says it
+reads as `todo`; change it to `todo` when you next touch the file.
 
 ## Operations (in one repo)
 
@@ -214,8 +218,11 @@ Create the file with `status: todo`. If `.tasks/README.md` is missing, copy
 
 **List.** `grep -H '^status:' .tasks/*-*.md`. Show id, status and title.
 
-**Start / block.** Edit the `status:` line. For `blocked`, write the reason
-in the body, and in `deps` when it is another task.
+**Start.** Set `status: doing`.
+
+**Wait on another task.** Add it to `deps`; the status stays as it is. A wait
+on something that isn't a task, such as a review or a release, goes in the
+body, or becomes a task of its own that this one deps on.
 
 **Done.** Delete the file (`rm .tasks/7kq2x-*.md`) along with the change that
 resolves it, so the same commit closes the task and ships the fix. Put the id
@@ -245,10 +252,9 @@ results by repo and then rank them:
 
 1. `doing`, since it is already in flight.
 2. Overdue, or due within the planning window.
-3. Just unblocked (`blocked`, with all deps done).
-4. `todo`. Prefer tasks that other tasks depend on, because finishing them
-   unblocks the most.
-5. `blocked`, listed with what each one waits on.
+3. Ready (`todo` with no open deps). Prefer tasks that other tasks depend on,
+   because finishing them unblocks the most.
+4. Blocked (`todo` with open deps), listed with what each one waits on.
 
 Propose an order that fits the window and ask the user to adjust it. The plan
 isn't stored anywhere: it is derived from the files each time.
