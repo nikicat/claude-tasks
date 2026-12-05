@@ -27,7 +27,7 @@ export function SectionHeading({ section }: { section: Section }) {
     case 'umbrella':
       return (
         <span data-part="visually-hidden">
-          Umbrella {board.refLabel(head.umbrella, null)}: {head.umbrella.task.title}
+          Umbrella {board.from(null).label(head.umbrella)}: {head.umbrella.task.title}
         </span>
       );
     case 'no-umbrella':

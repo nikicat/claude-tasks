@@ -15,13 +15,13 @@ import {
   Rank,
   StratumLevel,
   taskKey,
-  TaskLocator,
   umbrellaLocators,
   type LocatorKey,
   type PlanningStatus,
   type Resolved,
   type Stratum,
   type TaskGraph,
+  type TaskLocator,
 } from './task-graph.ts';
 import type { Task } from './task.ts';
 
@@ -123,20 +123,31 @@ function graphDirection(direction: RelationDirection): Direction {
 export const Distance = z.number().int().positive().brand<'Distance'>();
 export type Distance = z.infer<typeof Distance>;
 
-export const RelatedTask = z.object({ task: TaskLocator, direction: RelationDirection, distance: Distance });
-export type RelatedTask = z.infer<typeof RelatedTask>;
+export interface RelatedTask {
+  task: TaskLocator;
+  direction: RelationDirection;
+  distance: Distance;
+}
 
-/** Returns every task the given one needs or that waits on it, at any distance. A task related both ways, through a cycle, appears once with the shorter distance. */
-export function related(graph: TaskGraph, of: TaskLocator): RelatedTask[] {
-  const digraph = dependencyGraph(graph.tasks);
-  const locators = locatorsByKey(graph.tasks);
-  const found = new Map<LocatorKey, RelatedTask>();
-  for (const direction of RelationDirection.options) {
-    for (const [key, edges] of digraph.reachable(locatorKey(of), graphDirection(direction))) {
-      const distance = Distance.parse(edges);
-      const known = found.get(key);
-      if (!known || distance < known.distance) found.set(key, { task: locators.get(key)!, direction, distance });
-    }
+export class Relations {
+  readonly #digraph: Digraph<LocatorKey>;
+  readonly #locators: Map<LocatorKey, TaskLocator>;
+
+  constructor(graph: TaskGraph) {
+    this.#digraph = dependencyGraph(graph.tasks);
+    this.#locators = locatorsByKey(graph.tasks);
   }
-  return [...found.values()].sort((a, b) => a.distance - b.distance || locatorKey(a.task).localeCompare(locatorKey(b.task)));
+
+  /** Returns the given task's related tasks (data.md, "Derived attributes"). */
+  of(task: TaskLocator): RelatedTask[] {
+    const found = new Map<LocatorKey, RelatedTask>();
+    for (const direction of RelationDirection.options) {
+      for (const [key, edges] of this.#digraph.reachable(locatorKey(task), graphDirection(direction))) {
+        const distance = Distance.parse(edges);
+        const known = found.get(key);
+        if (!known || distance < known.distance) found.set(key, { task: this.#locators.get(key)!, direction, distance });
+      }
+    }
+    return [...found.values()].sort((a, b) => a.distance - b.distance || locatorKey(a.task).localeCompare(locatorKey(b.task)));
+  }
 }

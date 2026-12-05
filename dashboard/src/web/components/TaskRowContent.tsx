@@ -13,6 +13,7 @@ export function TaskRowContent({ row, emphasis }: { row: Row; emphasis: Emphasis
   const { board } = useView();
   const { task } = row;
   const also = board.tasksAt(task.umbrella?.also ?? []);
+  const refs = board.from(task.task.project);
   return (
     <>
       <StatusIcon status={task.planning} />
@@ -21,7 +22,7 @@ export function TaskRowContent({ row, emphasis }: { row: Row; emphasis: Emphasis
       <Tags task={task} />
       {also.map((u) => (
         <span key={u.task.file} data-part="chip" data-chip="also-part-of">
-          also part of {board.refLabel(u, task.task.project)}
+          also part of {refs.label(u)}
         </span>
       ))}
       <RelatedLabel emphasis={emphasis} />

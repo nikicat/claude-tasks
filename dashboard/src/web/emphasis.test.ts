@@ -11,7 +11,7 @@ const board = new Board(graph(UMBRELLA_AND_CHAINS));
 
 describe('Highlight', () => {
   const get = (id: z.input<typeof TaskId>) => byId(board.graph, 'api', id);
-  const highlight = new Highlight(board.graph, get('bbbbb'));
+  const highlight = new Highlight(board.relations, get('bbbbb'));
 
   it('marks the selected task, its direct relations and the rest of its chain, each with a label', () => {
     expect(highlight.of(taskKey(get('bbbbb')))).toEqual({ level: 'selected' });
@@ -31,7 +31,7 @@ describe('Highlight', () => {
   });
 
   it('labels the chain further out by distance', () => {
-    const far = new Highlight(board.graph, get('aaaaa'));
+    const far = new Highlight(board.relations, get('aaaaa'));
     expect(emphasisLabel(far.of(taskKey(get('ccccc'))))).toBe('2 steps after selected');
   });
 });

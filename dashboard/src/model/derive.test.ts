@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { z } from 'zod';
 
 import { byId, graph as graphOf, loc, task } from '../../test/graphs.ts';
-import { related } from './derive.ts';
+import { Relations } from './derive.ts';
 import type { TaskId } from './refs.ts';
 import { TaskGraph } from './task-graph.ts';
 
@@ -158,11 +158,12 @@ describe('ready, strata and rank', () => {
   });
 
   it('finds related tasks in both directions with their distance', () => {
-    expect(related(graph, loc('p', 'bbbbb-b.md'))).toEqual([
+    const relations = new Relations(graph);
+    expect(relations.of(loc('p', 'bbbbb-b.md'))).toEqual([
       { task: loc('p', 'aaaaa-a.md'), direction: 'up', distance: 1 },
       { task: loc('p', 'ddddd-d.md'), direction: 'down', distance: 1 },
     ]);
-    expect(related(graph, loc('p', 'xxxxx-x.md'))).toEqual([
+    expect(relations.of(loc('p', 'xxxxx-x.md'))).toEqual([
       { task: loc('p', 'yyyyy-y.md'), direction: 'up', distance: 1 },
       { task: loc('p', 'zzzzz-z.md'), direction: 'down', distance: 2 },
     ]);

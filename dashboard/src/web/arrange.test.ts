@@ -19,7 +19,7 @@ describe('List', () => {
 
   it('gives a nested step from another project the umbrella\'s project as context, so its ref is qualified', () => {
     const step = listSections(board.projects, all, 'project')[0]!.rows[1]!;
-    expect(board.refLabel(step.task, step.context)).toBe('api#Tsssss');
+    expect(board.from(step.context).label(step.task)).toBe('api#Tsssss');
   });
 
   it('leaves a step at the top of its own project when its umbrella is not shown', () => {

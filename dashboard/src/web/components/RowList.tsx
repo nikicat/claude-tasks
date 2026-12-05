@@ -79,7 +79,7 @@ export function RowList({ view, sections }: { view: ListedView; sections: Sectio
                 return (
                   <GridListItem
                     id={row.key}
-                    textValue={`${board.refLabel(row.task, row.context)} ${row.task.task.title}`}
+                    textValue={`${board.from(row.context).label(row.task)} ${row.task.task.title}`}
                     data-part={parts.row}
                     data-status={row.task.planning}
                     data-emphasis={emphasis.level}

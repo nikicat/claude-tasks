@@ -10,7 +10,7 @@ import { rememberView, ViewHref } from '../last-view.ts';
 import { VIEW_PATHS } from '../listed-view.ts';
 import { railStyle } from '../rail-width.ts';
 import { RowNav, RowNavContext } from '../row-nav.ts';
-import { useSetFilter, useSetVisibility, useView } from '../use-view.ts';
+import { useSetFilter, useSetVisibility, useView, useViewState, ViewContext } from '../use-view.ts';
 import { counted, plural } from '../text.ts';
 import { filterParams, withDefaults } from '../view-search.ts';
 import { TaskNavContext, useTaskNav, useTaskNavState } from '../task-nav.ts';
@@ -19,6 +19,14 @@ import { RailResizer, useRailSize } from './RailResizer.tsx';
 import { SidePane } from './TaskPane.tsx';
 
 export function Shell() {
+  return (
+    <ViewContext.Provider value={useViewState()}>
+      <Frame />
+    </ViewContext.Provider>
+  );
+}
+
+function Frame() {
   const { board } = useView();
   const [nav] = useState(() => new RowNav());
   const search = useRef<HTMLInputElement>(null);

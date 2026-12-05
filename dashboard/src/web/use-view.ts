@@ -1,14 +1,15 @@
 // What every part of the page reads: the board, the view state from the URL,
-// and what follows from them. Recomputed only when one of them changes.
+// and what follows from them.
 
 import { getRouteApi, useNavigate } from '@tanstack/react-router';
-import { useCallback, useMemo } from 'react';
+import { createContext, useCallback, useMemo } from 'react';
 
 import { againstScan, isShown, matchesFilter, type TaskFilter, type Visibility } from '../model/filter.ts';
 import type { ProjectPath } from '../model/paths.ts';
 import { statusCounts, type PlanningStatus, type ResolvedTask } from '../model/task-graph.ts';
 import type { Board } from './board.ts';
 import { Highlight } from './emphasis.ts';
+import { useProvided } from './provided.ts';
 import { filterOf, filterParams, patchSearch, visibilityOf, visibilityParams, type UrlOnlySearch, type ViewSearch } from './view-search.ts';
 
 const root = getRouteApi('__root__');
@@ -29,7 +30,13 @@ export interface View {
   highlight: Highlight;
 }
 
-export function useView(): View {
+export const ViewContext = createContext<View | null>(null);
+ViewContext.displayName = 'ViewContext';
+
+export const useView = (): View => useProvided(ViewContext);
+
+/** Computes the view over every scanned task. The page computes it once, in Shell, and shares it through ViewContext (fr-dp.md, DP5.4). */
+export function useViewState(): View {
   const { board } = root.useLoaderData();
   const search = root.useSearch();
   const { show, hide, status, tag, only, q, sel } = search;
@@ -43,8 +50,8 @@ export function useView(): View {
     const matching = (f: TaskFilter) => visibilityPart.visible.filter((t) => matchesFilter(f, t, board.project(t.task.project).key));
     return { shown: matching(filter), totals: statusCounts(matching({ ...filter, statuses: [] })) };
   }, [board, visibilityPart, filter]);
-  const highlight = useMemo(() => new Highlight(board.graph, board.selected(sel)), [board, sel]);
-  return { board, search, filter, ...visibilityPart, ...filtered, highlight };
+  const highlight = useMemo(() => new Highlight(board.relations, board.selected(sel)), [board, sel]);
+  return useMemo(() => ({ board, search, filter, ...visibilityPart, ...filtered, highlight }), [board, search, filter, visibilityPart, filtered, highlight]);
 }
 
 export type SearchPatch = Partial<ViewSearch>;

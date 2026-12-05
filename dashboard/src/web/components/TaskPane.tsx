@@ -1,7 +1,7 @@
 // The open task in full. One component has two presentations: the side pane
 // beside a listed view, and the Task view (fr-dp.md, DP6; ui.md, "Layout" and "Task view").
 
-import { createContext, useContext, useState, type ComponentProps, type ReactNode } from 'react';
+import { createContext, useState, type ComponentProps, type ReactNode } from 'react';
 import Markdown, { type Components, type ExtraProps } from 'react-markdown';
 import { Button, Dialog, Link, Modal, ToggleButton } from 'react-aria-components';
 import remarkGfm from 'remark-gfm';
@@ -14,6 +14,7 @@ import { RELATION_LABEL } from '../emphasis.ts';
 import { counted } from '../text.ts';
 import { remarkDropTitle, remarkTaskRefs, taskRefOf } from '../markdown.ts';
 import { useNarrowScreen } from '../narrow-screen.ts';
+import { useProvided } from '../provided.ts';
 import { placeOf, useTaskNav, type PaneVariant } from '../task-nav.ts';
 import { useView } from '../use-view.ts';
 import { StatusIcon } from './StatusIcon.tsx';
@@ -31,12 +32,9 @@ interface OpenPane {
 }
 
 const PaneContext = createContext<OpenPane | null>(null);
+PaneContext.displayName = 'PaneContext';
 
-function usePane(): OpenPane {
-  const pane = useContext(PaneContext);
-  if (!pane) throw new Error('usePane needs the PaneContext that TaskPane provides');
-  return pane;
-}
+const usePane = (): OpenPane => useProvided(PaneContext);
 
 // The side pane sits beside the main area, or in a dialog on a narrow screen
 // (ui.md, "Layout"). The Task view has none.
@@ -339,7 +337,7 @@ function BodyLink({ node, href, children }: ComponentProps<'a'> & ExtraProps) {
       </a>
     );
   }
-  const target = board.resolveRef(ref, task.task.project);
+  const target = board.from(task.task.project).resolve(ref);
   return target ? (
     <TaskLink target={target}>{children}</TaskLink>
   ) : (

@@ -10,7 +10,7 @@ import { useView } from '../use-view.ts';
 
 export function TaskId({ task, from }: { task: ResolvedTask; from: ProjectPath | null }) {
   const { board } = useView();
-  const { project, id, path } = board.refParts(task, from);
+  const { project, id, path } = board.from(from).parts(task);
   return (
     <span data-part="task-id">
       {project !== null && <span data-part="ref-project">{project}</span>}

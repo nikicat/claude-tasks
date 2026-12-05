@@ -75,6 +75,33 @@ const rows = (view: ListedView) =>
     ]),
   );
 
+describe('Speed', () => {
+  it('changes the selection without reading every scanned task', async () => {
+    const hidden = Object.fromEntries(Array.from({ length: 300 }, (_, i) => [`p${String(i).padStart(4, '0')}-x.md`, task('todo', [], '', ['bulk'])]));
+    const big = new Board(graph({ api: { name: 'acme/api', tasks: { 'aaaaa-a.md': task('todo'), 'bbbbb-b.md': task('todo', ['Taaaaa']) } }, vendor: { name: 'acme/vendor', tasks: hidden } }));
+    const { history } = await open('/?sel=api%2Faaaaa&show=api', { on: big });
+    const reads = countTaskReads(big);
+    await act(async () => fireEvent.click(rows('list').Tbbbbb!));
+    await waitFor(() => expect(history.location.search).toBe('?show=api&sel=api%2Fbbbbb'));
+    expect(reads()).toBe(0);
+  });
+});
+
+/** Counts, from now on, how many times anything reads an element of the board's lists of all tasks. */
+function countTaskReads(on: Board): () => number {
+  let reads = 0;
+  const counted = <T extends object>(list: T[]) =>
+    new Proxy(list, {
+      get(target, key, receiver) {
+        if (typeof key === 'string' && /^\d+$/.test(key)) reads++;
+        return Reflect.get(target, key, receiver);
+      },
+    });
+  Object.assign(on, { tasks: counted(on.tasks) });
+  Object.assign(on.graph, { tasks: counted(on.graph.tasks) });
+  return () => reads;
+}
+
 describe('List', () => {
   it('groups rows by project and marks how each stands to the selected task, with a label', async () => {
     await open('/?sel=api%2Fbbbbb');

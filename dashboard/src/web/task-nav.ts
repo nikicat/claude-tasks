@@ -2,10 +2,11 @@
 // they do the same thing (ui.md, "Keyboard").
 
 import { useMatch, useNavigate, useRouterState } from '@tanstack/react-router';
-import { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import { createContext, useEffect, useMemo, useState } from 'react';
 
 import { taskKey, type LocatorKey, type ResolvedTask } from '../model/task-graph.ts';
 import { listedViewAt, stepTarget, viewRows } from './listed-view.ts';
+import { useProvided } from './provided.ts';
 import { useSetSearch, useView, type NavigateOptions, type SearchPatch } from './use-view.ts';
 import { patchSearch, selectionOf, type Selection } from './view-search.ts';
 
@@ -55,12 +56,9 @@ export interface TaskNav {
 }
 
 export const TaskNavContext = createContext<TaskNav | null>(null);
+TaskNavContext.displayName = 'TaskNavContext';
 
-export function useTaskNav(): TaskNav {
-  const nav = useContext(TaskNavContext);
-  if (!nav) throw new Error('useTaskNav needs the TaskNavContext that Shell provides');
-  return nav;
-}
+export const useTaskNav = (): TaskNav => useProvided(TaskNavContext);
 
 interface ShowPageOptions extends NavigateOptions {
   search?: SearchPatch;
@@ -110,7 +108,7 @@ export function useTaskNavState(): TaskNav {
         else open(next);
       },
       copyRef() {
-        if (task) void navigator.clipboard?.writeText(board.writtenRef(task, null)).then(() => setCopied(taskKey(task)));
+        if (task) void navigator.clipboard?.writeText(board.from(null).written(task)).then(() => setCopied(taskKey(task)));
       },
       close: () => setSearch({ sel: undefined }),
     };

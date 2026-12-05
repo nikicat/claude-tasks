@@ -24,14 +24,14 @@ describe('Board', () => {
         web: { name: 'nb/web', tasks: { 'wwwww-w.md': task('todo') } },
       }),
     );
-    expect(clones.resolveRef(RefText.parse('api#Taaaaa'), ProjectPath.parse('web'))?.task.project).toBe('api-wt');
+    expect(clones.from(ProjectPath.parse('web')).resolve(RefText.parse('api#Taaaaa'))?.task.project).toBe('api-wt');
     expect(clones.findRef('nb/api#Taaaaa')?.task.project).toBe('api-wt');
   });
 
   it('labels refs by the shortest form from a project, and fully with none', () => {
     const s = byId(board.graph, 'api', 'sssss');
-    expect(board.refLabel(s, s.task.project)).toBe('Tsssss');
-    expect(board.refLabel(s, null)).toBe('nb/api#Tsssss');
+    expect(board.from(s.task.project).label(s)).toBe('Tsssss');
+    expect(board.from(null).label(s)).toBe('nb/api#Tsssss');
   });
 
   it('adds the path to a ref whose project shares its name with another', () => {
@@ -42,9 +42,9 @@ describe('Board', () => {
       }),
     );
     const copy = byId(clones.graph, 'api-wt', 'aaaaa');
-    expect(clones.refParts(copy, ProjectPath.parse('api'))).toEqual({ project: 'api#', id: 'Taaaaa', path: 'api-wt' });
-    expect(clones.refLabel(copy, null)).toBe('nb/api#Taaaaa (api-wt)');
-    expect(clones.refParts(copy, ProjectPath.parse('api-wt')).path).toBeNull();
+    expect(clones.from(ProjectPath.parse('api')).parts(copy)).toEqual({ project: 'api#', id: 'Taaaaa', path: 'api-wt' });
+    expect(clones.from(null).label(copy)).toBe('nb/api#Taaaaa (api-wt)');
+    expect(clones.from(ProjectPath.parse('api-wt')).parts(copy).path).toBeNull();
   });
 
   it('counts the problems of a project and of all its tasks', () => {

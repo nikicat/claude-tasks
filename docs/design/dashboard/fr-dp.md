@@ -152,7 +152,7 @@ use of DP2.1, which is level 1's FR4←DP2.
 | FR5.1 | Show tasks as a grouped list | DP5.1 | Sections of rows in rank order, grouped by project or by umbrella. Under Group by Project, an umbrella's steps are nested beneath it |
 | FR5.2 | Show tasks in dependency order | DP5.2 | One lane per project. Its rows are drawn as in the List and indented by `stratum × step`. Tasks on a cycle, or waiting on one, go in a final Cycle lane |
 | FR5.3 | Show the focused task and its chain | DP5.3 | Each row gets an **emphasis level** from DP3.4 for `sel`: `selected` (tint and outline), `direct` (strong tint plus label "needed by / waits on selected"), `indirect` (light tint plus distance), or `none` |
-| FR5.4 | Stay fast with hundreds of rows | DP5.4 | Row virtualization; derivations memoized per loaded snapshot |
+| FR5.4 | Stay fast with hundreds of rows | DP5.4 | Row virtualization; derivations memoized per loaded snapshot, so a selection change does work in proportion to the shown rows and the selected task's relations, not to the whole scan |
 | FR5.5 | Move through rows from the keyboard | DP5.5 | Roving focus: `j`/`k` move, `Enter` selects, `Esc` clears the selection |
 
 ```

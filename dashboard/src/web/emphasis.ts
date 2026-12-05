@@ -2,8 +2,8 @@
 // "Selection and highlighting"). Only the rows shown are tinted, and the related
 // tasks that are not shown are counted.
 
-import { related, type Distance, type RelatedTask, type RelationDirection } from '../model/derive.ts';
-import { locatorKey, locatorOf, taskKey, type LocatorKey, type ResolvedTask, type TaskGraph } from '../model/task-graph.ts';
+import type { Distance, RelatedTask, RelationDirection, Relations } from '../model/derive.ts';
+import { locatorKey, locatorOf, taskKey, type LocatorKey, type ResolvedTask } from '../model/task-graph.ts';
 
 export type Emphasis =
   | { level: 'selected' }
@@ -28,16 +28,18 @@ export function emphasisDirection(emphasis: Emphasis): RelationDirection | undef
 
 export class Highlight {
   readonly selected: ResolvedTask | undefined;
-  readonly selectedKey: LocatorKey | null;
   readonly #related: RelatedTask[];
   readonly #levels: Map<LocatorKey, Emphasis>;
 
-  constructor(graph: TaskGraph, selected: ResolvedTask | undefined) {
+  constructor(relations: Relations, selected: ResolvedTask | undefined) {
     this.selected = selected;
-    this.selectedKey = selected ? taskKey(selected) : null;
-    this.#related = selected ? related(graph, locatorOf(selected.task)) : [];
+    this.#related = selected ? relations.of(locatorOf(selected.task)) : [];
     this.#levels = new Map(this.#related.map((r) => [locatorKey(r.task), emphasisOf(r)]));
-    if (this.selectedKey) this.#levels.set(this.selectedKey, { level: 'selected' });
+    if (selected) this.#levels.set(taskKey(selected), { level: 'selected' });
+  }
+
+  get selectedKey(): LocatorKey | undefined {
+    return this.selected && taskKey(this.selected);
   }
 
   of(key: LocatorKey): Emphasis {
