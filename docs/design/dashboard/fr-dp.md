@@ -176,8 +176,8 @@ it.
 | FR6.1 | Identify the task | DP6.1 | Header: full ref, title, status chip, tags, `part of` link, file path |
 | FR6.2 | Show its content safely | DP6.2 | Markdown renderer with raw HTML disabled, plus a plugin that links task refs (DP2.1) |
 | FR6.3 | Show its direct relations | DP6.3 | Two lists: *Depends on* (open deps) and *Blocks* (dependents). In the Task view, also the umbrella's other open steps. A "show unresolved refs" toggle lists `missing`/`no-project` deps |
-| FR6.4 | Give long tasks room | DP6.4 | Two presentations of one component: side pane (`sel=`) and Task view (route `/t/…`); maximize and restore switch the route |
-| FR6.5 | Act on the task outside the dashboard | DP6.5 | Copy ref; open in editor through a URL template (default `vscode://file/{path}`) |
+| FR6.4 | Give long tasks room | DP6.4 | Two presentations of one component: side pane (`sel=`) and Task view (route `/t/…`); maximizing switches the route |
+| FR6.5 | Act on the task outside the dashboard | DP6.5 | Copy ref. There is no Open in editor (README, "Decisions so far") |
 
 The matrix is diagonal (**uncoupled**). FR6.2 and FR6.3 use DP2, which is
 level 1's FR6←DP2.

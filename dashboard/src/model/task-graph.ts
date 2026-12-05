@@ -28,7 +28,7 @@ export function taskKey(task: Task | ResolvedTask): LocatorKey {
 
 // What a ref resolved to (docs/design/dashboard/data.md, "Resolution").
 export const Resolution = z.discriminatedUnion('kind', [
-  z.object({ kind: z.literal('open'), targets: z.array(TaskLocator).min(1) }),
+  z.object({ kind: z.literal('open'), targets: z.array(TaskLocator).nonempty() }),
   z.object({ kind: z.literal('missing') }),
   z.object({ kind: z.literal('no-project') }),
 ]);
@@ -40,6 +40,19 @@ export type ResolvedRef = z.infer<typeof ResolvedRef>;
 /** Returns the tasks the open refs resolve to, in the order the refs are given. */
 export function openTargets(refs: ResolvedRef[]): TaskLocator[] {
   return refs.flatMap((r) => (r.resolution.kind === 'open' ? r.resolution.targets : []));
+}
+
+// How a ref that names no open task failed to resolve.
+export type UnresolvedKind = Exclude<Resolution['kind'], 'open'>;
+
+export interface UnresolvedRef {
+  ref: Ref;
+  kind: UnresolvedKind;
+}
+
+/** Returns the refs that name no open task, in the order the refs are given. */
+export function unresolvedRefs(refs: ResolvedRef[]): UnresolvedRef[] {
+  return refs.flatMap((r) => (r.resolution.kind === 'open' ? [] : [{ ref: r.ref, kind: r.resolution.kind }]));
 }
 
 export const ResolutionProblem = z.discriminatedUnion('kind', [
@@ -79,6 +92,11 @@ export type Stratum = z.infer<typeof Stratum>;
 // The umbrella a task is grouped under, and the others it is also a step of.
 export const Umbrellas = z.object({ primary: TaskLocator, also: z.array(TaskLocator) });
 export type Umbrellas = z.infer<typeof Umbrellas>;
+
+/** Returns all the umbrellas, the primary one first. */
+export function umbrellaLocators(umbrellas: Umbrellas | null): TaskLocator[] {
+  return umbrellas ? [umbrellas.primary, ...umbrellas.also] : [];
+}
 
 // A task's position in planning order, from 0.
 export const Rank = z.number().int().nonnegative().brand<'Rank'>();

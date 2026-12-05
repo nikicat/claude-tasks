@@ -31,7 +31,7 @@ ref (`bad-ref`), no front matter, and no title.
   and `Next`. A section runs to the next heading of level 1 or 2. Other
   headings stay in the body as written.
 - **Umbrella membership:** `part of <ref>` in prose, in any of the ref forms
-  below. Code spans and code blocks are not prose.
+  below. Code spans, code blocks and link text are not prose.
 
 ## Snapshot (server → client)
 
@@ -91,6 +91,10 @@ Each form resolves relative to the **referring** task's project:
 | `billing#T7kq2x` | `<referring namespace>/billing`; from a project with a bare name, the project whose key is `billing` |
 | `vendor/sdk#T7kq2x` | `vendor/sdk` |
 
+In prose, a ref counts only where it does not continue a longer word, path or
+ref: `T7kq2x's` and `(T7kq2x)` hold one, while `src/T7kq2x` and `T7kq2xy` hold
+none.
+
 A row shows each ref as read from the project of its group or lane. A task in
 that project shows its short id (`T7kq2x`). A task in another project shows the
 shortest form that resolves to it from there. A group of several projects
@@ -107,6 +111,8 @@ resolves **in the referring project first**: when the referring project has
 the key the ref names (always true for `T7kq2x`), the target is that
 project's task. Otherwise the ref resolves to **every project**
 with that key. Each copy is its own target, listed with its project path.
+When a ref has several targets, a link to it and a search for it open the
+first target in rank order ("Derived attributes").
 Resolution ignores visibility (rule R1). How the pane shows a copy in a hidden
 project is in ui.md, "Visibility".
 

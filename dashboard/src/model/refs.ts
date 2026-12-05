@@ -33,6 +33,9 @@ export type WrittenProject = z.infer<typeof WrittenProject>;
 export const WrittenId = z.string().regex(new RegExp(`^${ID_PART}$`)).brand<'WrittenId'>();
 export type WrittenId = z.infer<typeof WrittenId>;
 
+// A ref inside prose, bounded as data.md, "Ref grammar" says.
+export const REF_IN_PROSE = new RegExp(String.raw`(?<![\w/#.-])(?:${PROJECT_PART})?${ID_PART}(?![\w-])`, 'g');
+
 export const RefText = WrittenRef.transform((text) => {
   const { namespace, project, id } = REF.exec(text)!.groups!;
   if (namespace !== undefined && project !== undefined) return { kind: 'qualified' as const, namespace, project, id };

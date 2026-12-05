@@ -50,6 +50,12 @@ dashboard/
       emphasis.ts       # emphasis levels and labels for a selection (PV5.3)
       hotkeys.ts        # the page-wide keymap (ui.md, "Keyboard")
       row-nav.ts        # j/k/n moves through the rows
+      listed-view.ts    # List and Strata, and the order of their rows (PV5)
+      task-nav.ts       # open, maximize, step and copy the ref of the open task (PV6)
+      markdown.ts       # remark plugins for the task body: ref links, no title (PV6)
+      narrow-screen.ts  # whether the pane is a full-screen dialog (PV6)
+      rail-width.ts     # the rail's chosen width and its bounds from the tokens
+      stored.ts         # a value kept in localStorage, read through its codec
       aria.ts           # helpers over React Aria's types
       text.ts           # English text for counts
       snapshot-source.ts  # fetch, decode, resolve and derive
@@ -76,9 +82,9 @@ dashboard/
 | DP3 Derivations | `model/derive.ts`: `buildTaskGraph(snapshot)` returns the `TaskGraph` (dependents, umbrellas and steps, planning status, stratum, rank), and `related(graph, task)` answers a selection. The graph algorithms are generic, in `model/graph.ts` (Tarjan components, Kahn layering that leaves out cycles and what follows them, BFS reachability) |
 | DP4 View state | **TanStack Router** with hash history and code-defined routes (`web/app.tsx`). The root route loads the board once per page load, and *Rescan* reloads it. `web/view-search.ts` holds the search params as one **zod** codec. `model/filter.ts` holds the task filter and the `Visibility` union |
 | DP5 Arrangements | `web/arrange.ts` turns the shown tasks into List sections or Strata lanes. `ListView.tsx` and `StrataView.tsx` render them through `RowList.tsx`: one React Aria `GridList` in a `Virtualizer`, whose single selection is the URL's `sel`. The page-wide keymap is `web/hotkeys.ts`, and `web/row-nav.ts` moves the grid's focus |
-| DP6 Task pane | `TaskPane.tsx`, which takes `variant="side" \| "page"`. **react-markdown** + **remark-gfm** (raw HTML off) and our own small `remark-task-refs` plugin. A modal dialog holds the pane on narrow screens |
+| DP6 Task pane | `TaskPane.tsx`, with a side and a page variant that the route chooses. **react-markdown** + **remark-gfm** (raw HTML off) and our own small remark plugins (`web/markdown.ts`): one links task refs, one drops the title heading that the pane shows on its own. A modal dialog holds the pane on narrow screens |
 | DP7 Theme system | `styles/tokens.css` (ui.md, "Customizing the look"). `ThemeSwitch.tsx` is a three-way toggle group. An inline script in `index.html` applies the stored choice before first paint. Stylelint forbids raw visual values outside `tokens.css` (rule R2) |
-| DP8 Styling contract | Every component sets `data-part` and its state attributes (rule R5), and the app's own CSS selects only on them, so the hooks cannot drift from what the app styles. A test opens the List and the Strata view with a task selected, and checks that the frame, rail, toolbar, row and group parts of each are rendered. All app CSS is wrapped in `@layer app`. `server/http.ts` serves the user stylesheet as `/user.css` (FR8.4), and `index.html` links it last |
+| DP8 Styling contract | Every component sets `data-part` and its state attributes (rule R5), and the app's own CSS selects on them as ui.md, "Customizing the look" says, so the hooks cannot drift from what the app styles. A test opens each view with a task open, and checks that the main parts of each view are rendered (`views.test.tsx`). All app CSS is wrapped in `@layer app`. `server/http.ts` serves the user stylesheet as `/user.css` (FR8.4), and `index.html` links it last |
 
 ## Frontend stack
 
@@ -158,7 +164,7 @@ that first uses them.
 | ini | 7.0.0 | the git adapter's config reader (origin URL); plus @types/ini 4.1.1 |
 | react-aria-components | 1.23.0 | all UI primitives, including the row collections (§ UI components) |
 | react-aria | 3.54.0 | the hooks under react-aria-components, used for the rail splitter (U8). Kept at the version that react-aria-components 1.23.0 pins, so only one copy is installed |
-| react-markdown | 10.1.0 | plus remark-gfm 4.0.1. *Later*, with the task pane |
+| react-markdown | 10.1.0 | plus remark-gfm 4.0.1 and mdast-util-find-and-replace 3.0.5, for the task pane's body |
 | vitest | 5.1.2 | plus @testing-library/react 16.3.3 and jsdom 31.0.1 for the component tests |
 | stylelint | 18.2.0 | rule R2: no raw visual values outside `tokens.css`. *Later*, with the theme switch |
 
@@ -210,7 +216,7 @@ those projects.
 |---|---|
 | PV-T1 `src/server/*.test.ts` | Fixture projects built in temp dirs (`test/fixtures.ts`), with git only where a test needs it: projects at any depth without a VCS, a nested project (submodule), names from the git adapter (clone, worktree, broken `.git`), malformed files, legacy `0007` ids, duplicate ids, a non-task `README.md`. Asserts the snapshot. `src/model/snapshot.test.ts` round-trips it through `encode`, JSON and `decode` |
 | PV-T2 `src/model/*.test.ts` | Parsing, ref forms (relative namespace), dep states, dependents, umbrellas and primary umbrella, planning status, strata (chains, diamonds, cycles, self-deps), rank, related (direction, distance) |
-| PV-T3 `src/web/**/*.test.ts` and `*.test.tsx` | List sections and Strata lanes (`arrange`), ref labels (`board`), emphasis levels, the keymap (`hotkeys`) and the URL codec (`view-search`). The views render emphasis in List and Strata, select through the URL, and render the parts that DP8's test checks. Later milestones add: the theme switch sets `data-theme` and persists it, a user stylesheet rule beats an app rule without `!important`, and the pane renders no raw HTML from a body containing `<script>` |
+| PV-T3 `src/web/**/*.test.ts` and `*.test.tsx` | List sections and Strata lanes (`arrange`), ref labels (`board`), emphasis levels, the keymap (`hotkeys`) and the URL codec (`view-search`). The views render emphasis in List and Strata, select through the URL, and render the parts that DP8's test checks. The pane shows the relations, links refs in prose but not in code (`markdown`), renders no raw HTML from a body containing `<script>`, and maximizes through the route. Later milestones add: the theme switch sets `data-theme` and persists it, and a user stylesheet rule beats an app rule without `!important` |
 | PV-T4 CI | `tsc --noEmit`, `vitest run`, stylelint, `npm run build` and the `dist/` drift check |
 
 ## Milestones (in DP order)

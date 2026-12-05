@@ -51,14 +51,14 @@ export class ProjectIndex {
     return this.#tasks.get(project)?.get(id)?.[0];
   }
 
-  resolve(from: ProjectPath, ref: Ref): Resolution {
+  resolve(from: ProjectPath | null, ref: Ref): Resolution {
     const named = this.namedBy(ref, from);
     if (named.length === 0) return { kind: 'no-project' };
     const targets = named.flatMap((p) => {
       const task = this.taskWithId(p.path, ref.id);
       return task ? [locatorOf(task)] : [];
     });
-    return targets.length > 0 ? { kind: 'open', targets } : { kind: 'missing' };
+    return isNonEmpty(targets) ? { kind: 'open', targets } : { kind: 'missing' };
   }
 
   /**
@@ -117,7 +117,7 @@ export class ProjectIndex {
         continue;
       }
       const targets = resolution.targets.filter((t) => locatorKey(t) !== self);
-      if (targets.length > 0) resolved.push({ ref, resolution: { kind: 'open', targets } });
+      if (isNonEmpty(targets)) resolved.push({ ref, resolution: { kind: 'open', targets } });
       else toSelf.push(ref);
     }
     return { resolved, toSelf };
@@ -128,6 +128,10 @@ export class ProjectIndex {
     const files = (this.#tasks.get(task.project)?.get(task.id) ?? []).map((t) => t.file);
     return files.length > 1 ? files : [];
   }
+}
+
+function isNonEmpty<T>(items: T[]): items is [T, ...T[]] {
+  return items.length > 0;
 }
 
 // The first umbrella in body order is the primary one (data.md, "Resolution").

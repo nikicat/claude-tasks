@@ -87,6 +87,7 @@ them.
 | TypeScript everywhere on Node 26: React 19 + Vite app, a Node server on `node:http` with its libraries bundled into `dist/server.mjs`, prebuilt `dist/` committed | Heavy UI vs C5; one language, one parser, one test runner (pv.md) |
 | React Aria Components for all UI primitives; `GridList` + `Virtualizer` for the task rows | Only option covering the selectable, keyboard-navigable, virtualized rows (pv.md § UI components) |
 | Ref resolution and derivation in one shared TS module, used by the browser and by the `json` command | One implementation of each rule (information axiom) |
+| No *Open in editor* (rev 19, implementation) | A web page cannot open a local file. It can only open an editor's own URL scheme, such as `vscode://`. That scheme differs per editor, so it would need a setting, and C9 leaves no config file for one |
 
 ## Resolved questions (rev 6)
 

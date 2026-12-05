@@ -1,6 +1,9 @@
+import { Button } from 'react-aria-components';
+
 import type { ResolvedTask } from '../../model/task-graph.ts';
 import type { ProjectPath } from '../../model/paths.ts';
 import { emphasisLabel, type Emphasis } from '../emphasis.ts';
+import { useTaskNav } from '../task-nav.ts';
 import { useView } from '../use-view.ts';
 
 export function TaskId({ task, from }: { task: ResolvedTask; from: ProjectPath | null }) {
@@ -49,5 +52,14 @@ export function ProjectName({ project }: { project: ProjectPath }) {
       <span data-part="project-short-name">{name.name}</span>
       {path !== null && <span data-part="project-path">{path}</span>}
     </span>
+  );
+}
+
+export function ClearSelectionButton() {
+  const nav = useTaskNav();
+  return (
+    <Button data-part="button" onPress={nav.close}>
+      Clear selection
+    </Button>
   );
 }

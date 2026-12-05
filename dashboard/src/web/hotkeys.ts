@@ -3,8 +3,10 @@
 import { useNavigate } from '@tanstack/react-router';
 import { useEffect } from 'react';
 
+import { VIEW_PATHS, type ViewPath } from './listed-view.ts';
 import type { RowNav } from './row-nav.ts';
-import { useSetSearch, useSetVisibility, useView } from './use-view.ts';
+import { placeOf, type OpenTask, type TaskNav } from './task-nav.ts';
+import { useSetVisibility, useView } from './use-view.ts';
 import { withDefaults } from './view-search.ts';
 
 // Where a key was pressed. Fields, menus, popovers and dialogs handle their own
@@ -21,17 +23,18 @@ export interface KeyPress {
 export interface PageState {
   // True if `g` was pressed within CHORD_MS before this key. False otherwise.
   chordPending: boolean;
-  selected: boolean;
+  open: OpenTask;
   projectsFiltered: boolean;
 }
-
-export type ViewPath = '/' | '/strata';
 
 export type HotkeyAction =
   | { kind: 'focus-search' }
   | { kind: 'move'; step: 1 | -1 }
   | { kind: 'move-related'; step: 1 | -1 }
   | { kind: 'clear-selection' }
+  | { kind: 'maximize' }
+  | { kind: 'step'; step: 1 | -1 }
+  | { kind: 'copy-ref' }
   | { kind: 'show-all-projects' }
   | { kind: 'start-chord' }
   | { kind: 'go'; to: ViewPath };
@@ -40,12 +43,12 @@ export type HotkeyAction =
 export const CHORD_MS = 1000;
 
 const CHORD_TARGETS = new Map<string, ViewPath>([
-  ['l', '/'],
-  ['s', '/strata'],
+  ['l', VIEW_PATHS.list],
+  ['s', VIEW_PATHS.strata],
 ]);
 
 /** Returns what the key does on the page, or null when the page leaves the key alone. */
-export function keyAction({ key, modified, target }: KeyPress, { chordPending, selected, projectsFiltered }: PageState): HotkeyAction | null {
+export function keyAction({ key, modified, target }: KeyPress, { chordPending, open, projectsFiltered }: PageState): HotkeyAction | null {
   if (modified || target === 'field' || target === 'overlay') return null;
   const to = chordPending ? CHORD_TARGETS.get(key) : undefined;
   if (to) return { kind: 'go', to };
@@ -65,7 +68,15 @@ export function keyAction({ key, modified, target }: KeyPress, { chordPending, s
     case 'Escape':
       // Esc in the rail goes back to all projects (ui.md, "Visibility").
       if (projectsFiltered && target === 'rail') return { kind: 'show-all-projects' };
-      return selected ? { kind: 'clear-selection' } : null;
+      return placeOf(open) === 'side' ? { kind: 'clear-selection' } : null;
+    case 'o':
+      return open.kind === 'side' ? { kind: 'maximize' } : null;
+    case '[':
+      return open.kind === 'none' ? null : { kind: 'step', step: -1 };
+    case ']':
+      return open.kind === 'none' ? null : { kind: 'step', step: 1 };
+    case 'y':
+      return open.kind === 'side' || open.kind === 'page' ? { kind: 'copy-ref' } : null;
     default:
       return null;
   }
@@ -82,12 +93,10 @@ export function keyTargetOf(target: EventTarget | null): KeyTarget {
  * Sets up the page's keys. They run in the capture phase, before the row grid,
  * which would otherwise take letters and Esc for itself.
  */
-export function useHotkeys(nav: RowNav, searchRef: React.RefObject<HTMLInputElement | null>): void {
+export function useHotkeys(nav: RowNav, taskNav: TaskNav, searchRef: React.RefObject<HTMLInputElement | null>): void {
   const navigate = useNavigate();
-  const setSearch = useSetSearch();
   const setVisibility = useSetVisibility();
-  const { search, visibility } = useView();
-  const selected = search.sel !== undefined;
+  const { visibility } = useView();
   const projectsFiltered = visibility.kind !== 'all';
   useEffect(() => {
     let chordAt = 0;
@@ -100,7 +109,13 @@ export function useHotkeys(nav: RowNav, searchRef: React.RefObject<HTMLInputElem
         case 'move-related':
           return nav.moveToRelated(action.step);
         case 'clear-selection':
-          return setSearch({ sel: undefined });
+          return taskNav.close();
+        case 'maximize':
+          return taskNav.maximize();
+        case 'step':
+          return taskNav.step(action.step);
+        case 'copy-ref':
+          return taskNav.copyRef();
         case 'show-all-projects':
           return setVisibility({ kind: 'all' });
         case 'start-chord':
@@ -112,7 +127,7 @@ export function useHotkeys(nav: RowNav, searchRef: React.RefObject<HTMLInputElem
     };
     const onKey = (e: KeyboardEvent) => {
       const press = { key: e.key, modified: e.altKey || e.ctrlKey || e.metaKey, target: keyTargetOf(e.target) };
-      const action = keyAction(press, { chordPending: Date.now() - chordAt < CHORD_MS, selected, projectsFiltered });
+      const action = keyAction(press, { chordPending: Date.now() - chordAt < CHORD_MS, open: taskNav.opened, projectsFiltered });
       chordAt = 0;
       if (!action) return;
       e.preventDefault();
@@ -121,5 +136,5 @@ export function useHotkeys(nav: RowNav, searchRef: React.RefObject<HTMLInputElem
     };
     window.addEventListener('keydown', onKey, { capture: true });
     return () => window.removeEventListener('keydown', onKey, { capture: true });
-  }, [nav, navigate, setSearch, setVisibility, searchRef, selected, projectsFiltered]);
+  }, [nav, taskNav, navigate, setVisibility, searchRef, projectsFiltered]);
 }

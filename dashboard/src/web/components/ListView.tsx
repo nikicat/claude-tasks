@@ -3,7 +3,7 @@
 
 import { useMemo } from 'react';
 
-import { listSections } from '../arrange.ts';
+import { viewSections } from '../listed-view.ts';
 import { useView } from '../use-view.ts';
 import { Legend } from './Legend.tsx';
 import { RowList } from './RowList.tsx';
@@ -11,7 +11,7 @@ import { GroupingSwitch, Toolbar } from './Toolbar.tsx';
 
 export function ListView() {
   const { board, shown, search } = useView();
-  const sections = useMemo(() => listSections(board.projects, shown, search.group), [board, shown, search.group]);
+  const sections = useMemo(() => viewSections('list', board, shown, search.group), [board, shown, search.group]);
   return (
     <>
       <Toolbar>

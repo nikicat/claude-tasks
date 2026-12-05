@@ -8,9 +8,12 @@ import { createRoot } from 'react-dom/client';
 import { Shell } from './components/Shell.tsx';
 import { ListView } from './components/ListView.tsx';
 import { StrataView } from './components/StrataView.tsx';
+import { TaskView } from './components/TaskView.tsx';
+import { VIEW_PATHS } from './listed-view.ts';
+import { TASK_ROUTE } from './task-nav.ts';
 import { BoardSource, loadBoard } from './snapshot-source.ts';
 import { restoreLastView } from './last-view.ts';
-import { decodeSearch, parseSearch, stringifySearch } from './view-search.ts';
+import { decodeSearch, parseSearch, Selection, stringifySearch } from './view-search.ts';
 
 export function makeRouter(source: BoardSource, history: RouterHistory = createHashHistory()) {
   const rootRoute = createRootRoute({
@@ -26,10 +29,20 @@ export function makeRouter(source: BoardSource, history: RouterHistory = createH
       </p>
     ),
   });
-  const listRoute = createRoute({ getParentRoute: () => rootRoute, path: '/', component: ListView });
-  const strataRoute = createRoute({ getParentRoute: () => rootRoute, path: '/strata', component: StrataView });
+  const listRoute = createRoute({ getParentRoute: () => rootRoute, path: VIEW_PATHS.list, component: ListView });
+  const strataRoute = createRoute({ getParentRoute: () => rootRoute, path: VIEW_PATHS.strata, component: StrataView });
+  const taskRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: TASK_ROUTE,
+    // A splat that is no selection parses to none, and the Task view shows it as gone (ui.md, "Empty and error states").
+    params: {
+      parse: ({ _splat }) => ({ sel: Selection.safeDecode(_splat ?? '').data }),
+      stringify: ({ sel }) => ({ _splat: sel ? Selection.encode(sel) : '' }),
+    },
+    component: TaskView,
+  });
   return createRouter({
-    routeTree: rootRoute.addChildren([listRoute, strataRoute]),
+    routeTree: rootRoute.addChildren([listRoute, strataRoute, taskRoute]),
     history,
     parseSearch,
     stringifySearch,

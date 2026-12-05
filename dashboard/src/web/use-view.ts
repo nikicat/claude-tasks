@@ -9,7 +9,7 @@ import type { ProjectPath } from '../model/paths.ts';
 import { statusCounts, type PlanningStatus, type ResolvedTask } from '../model/task-graph.ts';
 import type { Board } from './board.ts';
 import { Highlight } from './emphasis.ts';
-import { filterOf, filterParams, visibilityOf, visibilityParams, withDefaults, type UrlOnlySearch, type ViewSearch } from './view-search.ts';
+import { filterOf, filterParams, patchSearch, visibilityOf, visibilityParams, type UrlOnlySearch, type ViewSearch } from './view-search.ts';
 
 const root = getRouteApi('__root__');
 
@@ -60,7 +60,7 @@ export function useSetSearch(): (patch: SearchPatch, options?: NavigateOptions) 
   const navigate = useNavigate();
   return useCallback(
     (patch, options) => {
-      void navigate({ to: '.', search: (prev) => ({ ...withDefaults(prev), ...patch }), replace: options?.replace ?? false, resetScroll: false });
+      void navigate({ to: '.', search: patchSearch(patch), replace: options?.replace ?? false, resetScroll: false });
     },
     [navigate],
   );

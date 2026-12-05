@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { byId, graph, task, UMBRELLA_AND_CHAINS } from '../../test/graphs.ts';
 import { ProjectPath } from '../model/paths.ts';
+import { RefText } from '../model/refs.ts';
 import { Board } from './board.ts';
 
 const board = new Board(graph(UMBRELLA_AND_CHAINS));
@@ -13,6 +14,18 @@ describe('Board', () => {
     expect(board.findRef('Tvvvvv')?.task.project).toBe('tasks');
     expect(board.findRef('other#Tvvvvv')).toBeUndefined();
     expect(board.findRef('login')).toBeUndefined();
+  });
+
+  it('opens the first in rank order of the tasks a ref names in projects sharing a key', () => {
+    const clones = new Board(
+      graph({
+        api: { name: 'nb/api', tasks: { 'aaaaa-a.md': task('todo') } },
+        'api-wt': { name: 'nb/api', tasks: { 'aaaaa-a.md': task('doing') } },
+        web: { name: 'nb/web', tasks: { 'wwwww-w.md': task('todo') } },
+      }),
+    );
+    expect(clones.resolveRef(RefText.parse('api#Taaaaa'), ProjectPath.parse('web'))?.task.project).toBe('api-wt');
+    expect(clones.findRef('nb/api#Taaaaa')?.task.project).toBe('api-wt');
   });
 
   it('labels refs by the shortest form from a project, and fully with none', () => {

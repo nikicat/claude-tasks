@@ -1,11 +1,12 @@
 // Built once per loaded snapshot, so its lookups are memoized with it
 // (docs/design/dashboard/fr-dp.md, DP5.4).
 
-import type { ProjectPath } from '../model/paths.ts';
+import { taskFilePath, type AbsolutePath, type ProjectPath } from '../model/paths.ts';
 import type { Project } from '../model/project.ts';
 import { ProjectIndex } from '../model/resolve.ts';
-import { crossProjectRef, idText, RefText, refProjectText, refText, type Ref, type WrittenId, type WrittenProject } from '../model/refs.ts';
+import { crossProjectRef, idText, RefText, refProjectText, refText, type Ref, type WrittenId, type WrittenProject, type WrittenRef } from '../model/refs.ts';
 import { locatorKey, locatorOf, openTargets, taskKey, type LocatorKey, type ResolvedTask, type TaskGraph, type TaskLocator } from '../model/task-graph.ts';
+import type { Task } from '../model/task.ts';
 import type { Selection } from './view-search.ts';
 
 export interface RefParts {
@@ -25,7 +26,7 @@ export class Board {
 
   constructor(graph: TaskGraph) {
     this.graph = graph;
-    this.tasks = graph.tasks.toSorted((a, b) => a.rank - b.rank);
+    this.tasks = graph.tasks.toSorted(byRank);
     this.#tasks = new Map(graph.tasks.map((t) => [taskKey(t), t]));
     this.#index = new ProjectIndex(graph.projects, graph.tasks.map((t) => t.task));
   }
@@ -59,6 +60,21 @@ export class Board {
   }
 
   /**
+   * Returns the task that the ref resolves to, read from the given project or
+   * from none. It is undefined when the ref resolves to no open task. Of several
+   * tasks, the first in rank order wins (data.md, "Resolution").
+   */
+  resolveRef(ref: Ref, from: ProjectPath | null): ResolvedTask | undefined {
+    const resolution = this.#index.resolve(from, ref);
+    return resolution.kind === 'open' ? this.tasksAt(resolution.targets).toSorted(byRank)[0] : undefined;
+  }
+
+  /** Returns where the task's file is on disk. */
+  filePath({ project, file }: Task): AbsolutePath {
+    return taskFilePath(this.graph.root, project, file);
+  }
+
+  /**
    * Returns how many problems the project has: its own and those of all its
    * tasks. The count is the same whatever the filters show (fr-dp.md, R1).
    */
@@ -83,6 +99,11 @@ export class Board {
     return withPath(refText(ref), this.#refPath(target, ref));
   }
 
+  /** Returns the ref to the task as a task file writes it, read from the given project (crossProjectRef). */
+  writtenRef(target: ResolvedTask, from: ProjectPath | null): WrittenRef {
+    return refText(this.#ref(target, from));
+  }
+
   /** Returns the ref to the task as read from the given project, in parts. From no project, the ref is fully qualified. */
   refParts(target: ResolvedTask, from: ProjectPath | null): RefParts {
     const ref = this.#ref(target, from);
@@ -101,17 +122,15 @@ export class Board {
     return ref.kind === 'local' ? null : this.sharedKeyPath(target.task.project);
   }
 
-  /**
-   * Returns the task that the typed ref names when read from no project
-   * (fr-dp.md, FR4.4), or undefined when the text is no ref. Of several such
-   * tasks, the first in rank order wins.
-   */
+  /** Returns the task that the typed ref resolves to from no project (fr-dp.md, FR4.4), or undefined when the text is no ref. */
   findRef(text: string): ResolvedTask | undefined {
     const ref = RefText.safeParse(text.trim());
-    if (!ref.success) return undefined;
-    const named = new Set(this.#index.namedBy(ref.data, null).map((p) => p.path));
-    return this.tasks.find((t) => t.task.id === ref.data.id && named.has(t.task.project));
+    return ref.success ? this.resolveRef(ref.data, null) : undefined;
   }
+}
+
+function byRank(a: ResolvedTask, b: ResolvedTask): number {
+  return a.rank - b.rank;
 }
 
 // A name that could mean two projects is followed by the path it means.

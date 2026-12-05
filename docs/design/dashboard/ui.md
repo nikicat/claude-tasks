@@ -74,9 +74,6 @@ The pane maximized into the main area:
 - **Right column:** *Depends on*, *Blocks*, and the umbrella's other open
   steps.
 
-"Back to list" returns to the previous view with its state, and
-`[`/`]` step through that view's rows.
-
 ## Projects
 
 A project is a directory that holds `.tasks/`, found at any depth under the
@@ -204,7 +201,9 @@ keeps a styling contract that a user stylesheet can rely on.
   uses it. The token list is part of the contract:
   `dashboard/src/web/styles/tokens.css`.
 - **Parts and states:** every component carries `data-part`, and the app's
-  own CSS selects only on the parts and states listed here. The parts:
+  own CSS selects on the parts and states listed here. It also selects plain
+  HTML elements inside a part, such as the task's Markdown under `task-body`
+  and a part's own `svg`. The parts:
 
   | Where | Parts |
   |---|---|
@@ -214,21 +213,26 @@ keeps a styling contract that a user stylesheet can rely on.
   | List | `list`, `group`, `group-header`, `group-title`, `group-counts`, `task-row`, `task-id` (holding `ref-project`, such as `billing#`, `ref-id`, such as `T7kq2x`, and `ref-path`, the target's project path (data.md, "Ref grammar")), `task-title`, `relations` |
   | Strata | `strata`, `strata-frame`, `strata-scale`, `strata-tick`, `strata-axis`, `lane`, `lane-header`, `strata-row` (with the List's row parts inside) |
   | Shared | `status-icon`, `chip`, `related-label`, `project-name`, `project-namespace`, `project-short-name`, `project-path`, `warning-badge`, `button`, `link-button`, `empty-state`, `loading`, `load-error`, `visually-hidden` (text for screen readers only) |
-  | Later milestones | `pane`, `dep-list`, `theme-switch` |
+  | Pane and Task view | `pane`, `pane-bar`, `pane-actions`, `pane-position` (Task view), `pane-heading`, `pane-title`, `pane-chips`, `pane-path`, `pane-main` and `pane-relations` (Task view), `dep-list`, `dep-heading`, `dep-rows`, `dep-row`, `dep-title`, `dep-note`, `pane-umbrella`, `task-link`, `task-body` (the task's Markdown), `icon`, `pane-modal`, `pane-dialog` |
+  | Later milestones | `theme-switch` |
 
   State is in data attributes:
 
   | Attribute | On | Values |
   |---|---|---|
-  | `data-status` | `task-row`, `strata-row`, `status-icon`, `total`, the rail's ready `count` | `doing`, `ready`, `blocked`, `other` |
+  | `data-status` | `task-row`, `strata-row`, `status-icon`, `total`, the rail's ready `count`, the pane's status `chip` | `doing`, `ready`, `blocked`, `other` |
   | `data-status` | `segment` | `active` on the current view (set by the router) |
   | `data-emphasis` | `task-row`, `strata-row`, `related-label`, `legend-swatch` | `selected`, `direct`, `indirect`, `none` |
   | `data-emphasis` | `legend-key` | `selected` on the key for the selected task |
   | `data-direction` | `task-row`, `strata-row`, `legend-key`, `legend-swatch` | `up` for a dependency of the selected task, `down` for a dependent |
   | `data-umbrella` | `task-row`, `strata-row` | present on an umbrella |
-  | `data-visible` | `rail-row` | `true`, or `false` for a project outside the visible set |
+  | `data-visible` | `rail-row`, `dep-row` | `true`, or `false` for a project outside the visible set |
+  | `data-variant` | `pane` | `side` beside a listed view, `page` in the Task view |
+  | `data-list` | `dep-list` | `depends-on`, `blocks`, `steps` (the umbrella's other open steps) |
+  | `data-resolution` | `dep-row` of an unresolved ref | `missing`, `no-project` (data.md, "Resolution") |
+  | `data-resolved` | `task-link` | `false` on a ref in the body that names no open task |
   | `data-group` | `group`, `lane` | `project`, `umbrella`, `no-umbrella`, `cycle` |
-  | `data-chip` | `chip` | `tag`, `also-part-of`, `missing-projects` |
+  | `data-chip` | `chip` | `tag`, `also-part-of`, `missing-projects`, and in the pane `status` and `part-of` |
   | `data-active` | `filter-button` | present while its filter is set |
   | `data-dragging` | `rail-resizer` | present while it is dragged |
   | `data-fill`, `data-tone` | the shapes inside `logo` | `data-fill` on a filled square, `data-tone="blocked"` on the one in the blocked color |
@@ -260,14 +264,13 @@ keeps a styling contract that a user stylesheet can rely on.
 | `/` | Focus search |
 | `j` / `k` | Next / previous row |
 | `Enter` | Select the focused row; in search, jump to a typed ref |
-| `Esc` | In the rail while projects are filtered: back to all projects (see "Visibility"). Elsewhere: clear the selection, which closes the pane. A field, menu or dialog handles its own `Esc` |
-| `o` | Maximize to Task view / restore |
-| `[` / `]` | Previous / next task (pane and Task view) |
+| `Esc` | In the rail while projects are filtered: back to all projects (see "Visibility"). Beside a listed view: clear the selection, which closes the pane. A field, menu or dialog handles its own `Esc` |
+| `o` | Maximize to Task view |
+| `[` / `]` | Previous / next task: in the pane, in the view's row order; in the Task view, in the List's |
 | `g l` / `g s` | Go to List / Strata |
 | `r` | Rescan |
 | `n` / `N` | Next / previous highlighted (related) row |
 | `y` | Copy the selected task's ref |
-| `e` | Open the selected task in the editor |
 
 ## Accessibility
 
@@ -287,6 +290,6 @@ keeps a styling contract that a user stylesheet can rely on.
 |---|---|
 | No directory in or under the scan root has `.tasks/` | Explains how to set up tracking ("set up tasks here") and names the directory scanned |
 | Filters match nothing | "No tasks match", with a *Clear filters* button |
-| `sel` points to a task that's gone (after a Rescan or reload) | Pane: "This task is no longer open (closed, renamed, or its file was removed)" |
+| `sel` or the Task view's URL points to a task that's gone (after a Rescan or reload), or to no task at all | Pane or Task view: "This task is no longer open (closed, renamed, or its file was removed)" |
 | Server unreachable on Rescan | Error toast; the last snapshot stays visible |
 | Warnings (malformed file, duplicate id, cycle) | Warning badge on the project in the rail; the list of warnings is shown at the top of the project's group |

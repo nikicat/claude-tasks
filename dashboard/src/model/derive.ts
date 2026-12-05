@@ -16,6 +16,7 @@ import {
   StratumLevel,
   taskKey,
   TaskLocator,
+  umbrellaLocators,
   type LocatorKey,
   type PlanningStatus,
   type Resolved,
@@ -90,7 +91,7 @@ function locatorsByKey(tasks: { task: Task }[]): Map<LocatorKey, TaskLocator> {
 
 function stepsByUmbrella(entries: Entry[]): Map<LocatorKey, TaskLocator[]> {
   const links = entries.flatMap((e) =>
-    (e.umbrella ? [e.umbrella.primary, ...e.umbrella.also] : []).map((umbrella) => ({ umbrella: locatorKey(umbrella), step: locatorOf(e.task) })),
+    umbrellaLocators(e.umbrella).map((umbrella) => ({ umbrella: locatorKey(umbrella), step: locatorOf(e.task) })),
   );
   return new Map(Map.groupBy(links, (l) => l.umbrella).entries().map(([umbrella, ls]) => [umbrella, ls.map((l) => l.step)]));
 }

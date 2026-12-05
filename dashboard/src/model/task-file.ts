@@ -6,12 +6,12 @@ import { fromMarkdown } from 'mdast-util-from-markdown';
 import { frontmatterFromMarkdown } from 'mdast-util-frontmatter';
 import { toString } from 'mdast-util-to-string';
 import { frontmatter } from 'micromark-extension-frontmatter';
-import { visit } from 'unist-util-visit';
+import { SKIP, visit } from 'unist-util-visit';
 import { parseDocument } from 'yaml';
 import { z } from 'zod';
 
 import type { ProjectPath } from './paths.ts';
-import { RefText, TaskId, type Ref } from './refs.ts';
+import { REF_IN_PROSE, RefText, TaskId, type Ref } from './refs.ts';
 import {
   Markdown,
   parseStatus,
@@ -130,9 +130,14 @@ function plainText(heading: Heading): PlainText {
   return PlainText.parse(toString(heading));
 }
 
+/** Checks whether a node is a level-1 heading. The first one is the task's title (data.md, "Input"). */
+export function isTitle(node: RootContent): node is Heading {
+  return node.type === 'heading' && node.depth === 1;
+}
+
 // A task without a `#` title is shown under its slug, so it still has a name in every list.
 function readTitle(tree: Root, slug: Slug): { text: PlainText; problems: TaskProblem[] } {
-  const heading = tree.children.find((node): node is Heading => node.type === 'heading' && node.depth === 1);
+  const heading = tree.children.find(isTitle);
   return heading
     ? { text: plainText(heading), problems: [] }
     : { text: PlainText.parse(slug.replaceAll('-', ' ')), problems: [{ kind: 'no-title' }] };
@@ -163,20 +168,23 @@ function sectionsOf(text: TaskFileText, tree: Root): TaskInput['sections'] {
   );
 }
 
+/** Checks whether a node's text is not prose (data.md, "Input"). */
+export function isNotProse(node: { type: string }): boolean {
+  return node.type === 'link' || node.type === 'linkReference' || node.type === 'code' || node.type === 'inlineCode';
+}
+
 // `part of <ref>` in prose marks the umbrella a step belongs to (skills/tasks/SKILL.md,
-// "One task, one step"). Code spans and code blocks are not prose.
-const PART_OF = /\b[Pp]art of\s+(\S+)/g;
+// "One task, one step").
+const PART_OF = new RegExp(String.raw`\b[Pp]art of\s+(${REF_IN_PROSE.source})`, 'g');
 
 function partOfRefs(tree: Root): Ref[] {
   const prose: PlainText[] = [];
-  visit(tree, 'text', (node) => {
-    prose.push(PlainText.parse(node.value));
+  visit(tree, (node) => {
+    if (isNotProse(node)) return SKIP;
+    if (node.type === 'text') prose.push(PlainText.parse(node.value));
   });
-  const tokens = prose.flatMap((value) => Array.from(value.matchAll(PART_OF), (m) => m[1]!.replace(/[.,;:)]+$/, '')));
-  return [...new Set(tokens)].flatMap((token) => {
-    const ref = RefText.safeParse(token);
-    return ref.success ? [ref.data] : [];
-  });
+  const written = prose.flatMap((value) => Array.from(value.matchAll(PART_OF), (m) => m[1]!));
+  return [...new Set(written)].map((text) => RefText.parse(text));
 }
 
 function span(node: RootContent): { start: number; end: number } {

@@ -7,26 +7,31 @@ import { Button, Dialog, DialogTrigger, Input, Label, Modal, SearchField } from 
 import { isShown, NO_SEARCH, SearchText } from '../../model/filter.ts';
 import { useHotkeys } from '../hotkeys.ts';
 import { rememberView, ViewHref } from '../last-view.ts';
+import { VIEW_PATHS } from '../listed-view.ts';
 import { railStyle } from '../rail-width.ts';
 import { RowNav, RowNavContext } from '../row-nav.ts';
-import { useSetFilter, useSetSearch, useSetVisibility, useView } from '../use-view.ts';
+import { useSetFilter, useSetVisibility, useView } from '../use-view.ts';
 import { counted, plural } from '../text.ts';
-import { filterParams, selectionOf, withDefaults } from '../view-search.ts';
+import { filterParams, withDefaults } from '../view-search.ts';
+import { TaskNavContext, useTaskNav, useTaskNavState } from '../task-nav.ts';
 import { Rail } from './Rail.tsx';
 import { RailResizer, useRailSize } from './RailResizer.tsx';
+import { SidePane } from './TaskPane.tsx';
 
 export function Shell() {
   const { board } = useView();
   const [nav] = useState(() => new RowNav());
   const search = useRef<HTMLInputElement>(null);
   const railSize = useRailSize();
-  useHotkeys(nav, search);
+  const taskNav = useTaskNavState();
+  useHotkeys(nav, taskNav, search);
 
   const href = useRouterState({ select: (s) => ViewHref.parse(s.location.href) });
   useEffect(() => rememberView(board.graph.root, href), [board, href]);
 
   return (
     <RowNavContext.Provider value={nav}>
+      <TaskNavContext.Provider value={taskNav}>
       <div data-part="app">
         <Header searchRef={search} />
         <div data-part="body" style={railStyle(railSize.width)}>
@@ -37,23 +42,25 @@ export function Shell() {
           <main data-part="main">
             <Outlet />
           </main>
+          <SidePane />
         </div>
       </div>
+      </TaskNavContext.Provider>
     </RowNavContext.Provider>
   );
 }
 
 function Header({ searchRef }: { searchRef: React.RefObject<HTMLInputElement | null> }) {
   const { board, filter, visibility, missing } = useView();
-  const setSearch = useSetSearch();
+  const taskNav = useTaskNav();
   const setFilter = useSetFilter();
   const setVisibility = useSetVisibility();
   const shownProjects = board.projects.filter((p) => isShown(visibility, p.path)).length;
 
-  // Enter jumps to a typed ref: the task is selected and the search cleared (fr-dp.md, FR4.4).
+  // Enter opens the task of a typed ref and clears the search (fr-dp.md, FR4.4).
   const jump = (text: string) => {
     const task = board.findRef(text);
-    if (task) setSearch({ sel: selectionOf(task), ...filterParams({ ...filter, text: NO_SEARCH }) });
+    if (task) taskNav.open(task, filterParams({ ...filter, text: NO_SEARCH }));
   };
 
   return (
@@ -76,10 +83,10 @@ function Header({ searchRef }: { searchRef: React.RefObject<HTMLInputElement | n
         </Modal>
       </DialogTrigger>
       <nav data-part="view-switch" aria-label="View">
-        <Link to="/" search={withDefaults} data-part="segment" activeOptions={{ exact: true, includeSearch: false }}>
+        <Link to={VIEW_PATHS.list} search={withDefaults} data-part="segment" activeOptions={{ exact: true, includeSearch: false }}>
           List
         </Link>
-        <Link to="/strata" search={withDefaults} data-part="segment" activeOptions={{ includeSearch: false }}>
+        <Link to={VIEW_PATHS.strata} search={withDefaults} data-part="segment" activeOptions={{ includeSearch: false }}>
           Strata
         </Link>
       </nav>

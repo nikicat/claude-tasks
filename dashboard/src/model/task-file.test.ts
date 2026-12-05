@@ -134,4 +134,8 @@ describe('readTask body', () => {
     ]);
     expect(read('---\nstatus: todo\n---\napart of T7kq2x, part of T7kq2xy, part of the plan\n').partOf).toEqual([]);
   });
+
+  it('ends a part-of ref where a ref in prose ends, outside link text', () => {
+    expect(read("---\nstatus: todo\n---\npart of T7kq2x's plan, [part of Tm3xaj](https://x.test)\n").partOf).toEqual([{ kind: 'local', id: '7kq2x' }]);
+  });
 });

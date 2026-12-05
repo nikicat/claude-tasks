@@ -64,6 +64,9 @@ function emphasisOf({ direction, distance }: RelatedTask): RelatedEmphasis {
   return distance === 1 ? { level: 'direct', direction } : { level: 'indirect', direction, distance };
 }
 
+// The names of a task's two sides: the tasks it depends on, and the tasks it blocks.
+export const RELATION_LABEL: Record<RelationDirection, string> = { up: 'Depends on', down: 'Blocks' };
+
 /** Returns the words for a related row's emphasis, and null for the selected row and unrelated rows (ui.md, "Selection and highlighting"). */
 export function emphasisLabel(emphasis: Emphasis): string | null {
   switch (emphasis.level) {

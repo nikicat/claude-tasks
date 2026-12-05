@@ -19,6 +19,7 @@ import { isUmbrella, LocatorKey } from '../../model/task-graph.ts';
 import { indentSteps, type Section } from '../arrange.ts';
 import { selectedKeys } from '../aria.ts';
 import { emphasisDirection } from '../emphasis.ts';
+import type { ListedView } from '../listed-view.ts';
 import { RowNavContext } from '../row-nav.ts';
 import { useSetSearch, useView } from '../use-view.ts';
 import { selectionOf } from '../view-search.ts';
@@ -30,9 +31,9 @@ import { TaskRowContent } from './TaskRowContent.tsx';
 export const ROW_LISTS = {
   list: { label: 'Tasks', section: 'group', header: 'group-header', row: 'task-row', rowHeight: 36 },
   strata: { label: 'Tasks by stratum', section: 'lane', header: 'lane-header', row: 'strata-row', rowHeight: 30 },
-} as const;
+} as const satisfies Record<ListedView, object>;
 
-export function RowList({ view, sections }: { view: keyof typeof ROW_LISTS; sections: Section[] }) {
+export function RowList({ view, sections }: { view: ListedView; sections: Section[] }) {
   const { board, highlight } = useView();
   const setSearch = useSetSearch();
   const nav = useContext(RowNavContext);

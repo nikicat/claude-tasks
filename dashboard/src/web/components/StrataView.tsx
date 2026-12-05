@@ -4,15 +4,15 @@
 import { useMemo } from 'react';
 
 import type { ResolvedTask } from '../../model/task-graph.ts';
-import { strataLanes } from '../arrange.ts';
+import { viewSections } from '../listed-view.ts';
 import { useView } from '../use-view.ts';
 import { Legend } from './Legend.tsx';
 import { RowList } from './RowList.tsx';
 import { Toolbar } from './Toolbar.tsx';
 
 export function StrataView() {
-  const { board, shown } = useView();
-  const lanes = useMemo(() => strataLanes(board.projects, shown), [board, shown]);
+  const { board, shown, search } = useView();
+  const lanes = useMemo(() => viewSections('strata', board, shown, search.group), [board, shown, search.group]);
   return (
     <>
       <Toolbar />

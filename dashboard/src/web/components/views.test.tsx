@@ -1,13 +1,15 @@
 // @vitest-environment jsdom
 
-import { createMemoryHistory, RouterProvider } from '@tanstack/react-router';
+import { createMemoryHistory, RouterProvider, type RouterHistory } from '@tanstack/react-router';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { graph, task } from '../../../test/graphs.ts';
 import { makeRouter } from '../app.tsx';
 import { Board } from '../board.ts';
+import type { ListedView } from '../listed-view.ts';
 import { BoardSource } from '../snapshot-source.ts';
+import { TASK_ROUTE } from '../task-nav.ts';
 import { ROW_LISTS } from './RowList.tsx';
 
 // a <- b <- c in acme/api, b also waited on by d in acme/web; z unrelated.
@@ -17,7 +19,11 @@ const board = new Board(
       name: 'acme/api',
       tasks: {
         'aaaaa-a.md': task('doing', [], '', ['backend']),
-        'bbbbb-b.md': task('todo', ['Taaaaa']),
+        'bbbbb-b.md': task(
+          'todo',
+          ['Taaaaa', 'Tqqqqq'],
+          '## Goal\nAfter Taaaaa, see web#Tddddd; `Tzzzzz` is code.\n\n<script>window.hacked = true</script>\n\n<b>raw</b> text\n',
+        ),
         'ccccc-c.md': task('todo', ['Tbbbbb']),
         'zzzzz-z.md': task('todo'),
       },
@@ -31,18 +37,35 @@ beforeAll(() => {
   vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(1200);
   vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(1200);
 });
-afterEach(cleanup);
+beforeEach(() => {
+  // jsdom has no media queries, so the stub reports a wide screen.
+  vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
+});
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
 
-async function open(url: string) {
-  const history = createMemoryHistory({ initialEntries: [url] });
-  const router = makeRouter(new BoardSource(Promise.resolve(board)), history);
+// A scan whose root directory is itself a project, whose path is `.`.
+const rootBoard = new Board(graph({ '.': { name: 'scratch', tasks: { 'aaaaa-a.md': task('todo') } } }));
+
+const pane = () => document.querySelector<HTMLElement>('[data-part=pane]')!;
+
+/** Renders the dashboard at the URL, after the URLs in `before`, and waits for the rows of a listed view or for the Task view. */
+async function open(url: string, { on = board, before = [] }: { on?: Board; before?: string[] } = {}) {
+  const history = createMemoryHistory({ initialEntries: [...before, url], initialIndex: before.length });
+  const router = makeRouter(new BoardSource(Promise.resolve(on)), history);
+  await router.load();
   render(<RouterProvider router={router} />);
-  await screen.findAllByRole('row');
+  if (router.state.matches.some((m) => m.routeId === TASK_ROUTE)) await waitFor(() => expect(pane()).toBeTruthy());
+  else await screen.findAllByRole('row');
   return { history, router };
 }
+const href = (history: RouterHistory) => `${history.location.pathname}${history.location.search}`;
+const relationIds = (list: string) => [...pane().querySelectorAll(`[data-list=${list}] [data-part=dep-row] [data-part=task-id]`)].map((e) => e.textContent);
 
 // Maps the ref id each row of the view shows (`Taaaaa`) to the row.
-const rows = (view: keyof typeof ROW_LISTS) =>
+const rows = (view: ListedView) =>
   Object.fromEntries(
     [...document.querySelectorAll<HTMLElement>(`[data-part=${ROW_LISTS[view].row}]`)].map((r) => [
       r.querySelector('[data-part=ref-id]')!.textContent!,
@@ -97,6 +120,85 @@ describe('List', () => {
   });
 });
 
+describe('Task pane', () => {
+  it('shows the selected task with its open deps and dependents', async () => {
+    await open('/?sel=api%2Fbbbbb');
+    expect(pane().dataset.variant).toBe('side');
+    expect(relationIds('depends-on')).toEqual(['Taaaaa']);
+    expect(relationIds('blocks')).toEqual(['Tccccc', 'web#Tddddd']);
+    expect(pane().querySelector('[data-part=pane-path]')!.textContent).toBe('/root/api/.tasks/bbbbb-b.md');
+  });
+
+  it('links the refs in prose, not in code, and renders no raw HTML', async () => {
+    await open('/?sel=api%2Fbbbbb');
+    const body = pane().querySelector('[data-part=task-body]')!;
+    expect([...body.querySelectorAll('[data-part=task-link]')].map((a) => a.textContent)).toEqual(['Taaaaa', 'web#Tddddd']);
+    expect(body.querySelector('code')!.textContent).toBe('Tzzzzz');
+    expect(body.querySelector('script, b')).toBeNull();
+    expect((window as { hacked?: boolean }).hacked).toBeUndefined();
+  });
+
+  it('puts the body headings below the title, a second level-1 heading too', async () => {
+    const headed = new Board(graph({ '.': { name: 'scratch', tasks: { 'aaaaa-a.md': task('todo', [], '# Again\n## Sub\n') } } }));
+    const levels = () => [...pane().querySelectorAll('[data-part=task-body] :is(h1, h2, h3, h4, h5, h6)')].map((h) => h.tagName);
+    await open('/?sel=.%2Faaaaa', { on: headed });
+    expect(levels()).toEqual(['H3', 'H3']);
+    cleanup();
+    await open('/t/./aaaaa', { on: headed });
+    expect(levels()).toEqual(['H2', 'H2']);
+  });
+
+  it('opens a linked task in the pane', async () => {
+    const { history } = await open('/?sel=api%2Fbbbbb');
+    await act(async () => fireEvent.click(screen.getByText('web#Tddddd')));
+    await waitFor(() => expect(history.location.search).toBe('?sel=web%2Fddddd'));
+  });
+
+  it('lists the deps that name no open task on request', async () => {
+    await open('/?sel=api%2Fbbbbb');
+    await act(async () => fireEvent.click(screen.getByText('Show 1 unresolved ref')));
+    expect(pane().querySelector('[data-resolution=missing]')!.textContent).toBe('Tqqqqqnot open: closed, or a typo');
+  });
+
+  it('maximizes into the Task view', async () => {
+    const { history } = await open('/?sel=api%2Fbbbbb');
+    await act(async () => fireEvent.click(screen.getByLabelText('Maximize to Task view')));
+    await waitFor(() => expect(history.location.pathname).toBe('/t/api/bbbbb'));
+    expect(pane().dataset.variant).toBe('page');
+    expect(relationIds('steps')).toEqual([]);
+  });
+
+  it('opens the Task view of a task in the root project', async () => {
+    await open('/t/./aaaaa', { on: rootBoard });
+    expect(pane().querySelector('[data-part=pane-title]')!.textContent).toBe('T');
+  });
+});
+
+describe('Task view', () => {
+  it("steps through the List's rows, replacing the history entry", async () => {
+    const { history } = await open('/t/api/bbbbb', { before: ['/strata?sel=api%2Fbbbbb'] });
+    expect(pane().querySelector('[data-part=pane-position]')!.textContent).toContain('3 of 5');
+    await act(async () => fireEvent.keyDown(document.body, { key: ']' }));
+    await waitFor(() => expect(href(history)).toBe('/t/api/ccccc'));
+    await act(async () => history.back());
+    await waitFor(() => expect(href(history)).toBe('/strata?sel=api%2Fbbbbb'));
+  });
+
+  it('shows a URL that names no task as no longer open', async () => {
+    await open('/t/garbage');
+    expect(screen.getByText(/no longer open/)).toBeTruthy();
+  });
+
+  it('opens a ref typed in the search in the Task view, and clears the search', async () => {
+    const { history } = await open('/t/api/bbbbb');
+    const search = screen.getByRole('searchbox');
+    await act(async () => fireEvent.change(search, { target: { value: 'web#Tddddd' } }));
+    await waitFor(() => expect(history.location.search).not.toBe(''));
+    await act(async () => fireEvent.keyDown(search, { key: 'Enter' }));
+    await waitFor(() => expect(href(history)).toBe('/t/web/ddddd'));
+  });
+});
+
 describe('Rail', () => {
   it('takes Esc to show all projects again, and keeps the selection', async () => {
     const { history } = await open('/?sel=api%2Fbbbbb&hide=web');
@@ -120,12 +222,20 @@ describe('styling contract', () => {
   const partsOnPage = () => new Set([...document.querySelectorAll<HTMLElement>('[data-part]')].map((e) => e.dataset.part));
   const COMMON = ['app', 'header', 'view-switch', 'search', 'rail', 'rail-row', 'rail-button', 'eye', 'toolbar', 'legend', 'status-icon', 'related-label'];
 
+  const PANE = ['pane', 'pane-bar', 'pane-actions', 'pane-heading', 'pane-title', 'pane-chips', 'pane-path', 'dep-list', 'dep-heading', 'dep-rows', 'dep-row', 'task-body', 'task-link'];
+
+  it('renders the main parts of the Task view', async () => {
+    await open('/t/api/bbbbb');
+    const found = partsOnPage();
+    for (const part of [...PANE, 'pane-main', 'pane-relations', 'pane-position']) expect(found, part).toContain(part);
+  });
+
   it.each([
     ['/?sel=api%2Fbbbbb', ['list', 'group', 'group-header', 'task-row', 'task-id', 'task-title', 'chip', 'relations']],
     ['/strata?sel=api%2Fbbbbb', ['strata', 'strata-scale', 'lane', 'lane-header', 'strata-row', 'task-id', 'chip', 'relations']],
-  ])('renders every documented part on %s', async (url, parts) => {
+  ])('renders the main parts on %s', async (url, parts) => {
     await open(url);
     const found = partsOnPage();
-    for (const part of [...COMMON, ...parts]) expect(found, part).toContain(part);
+    for (const part of [...COMMON, ...PANE, ...parts]) expect(found, part).toContain(part);
   });
 });

@@ -118,6 +118,11 @@ export function withDefaults(search: Partial<ViewSearch>): ViewSearch {
   return { ...DEFAULT_VIEW, ...search };
 }
 
+/** Returns a router search update that changes the patched parameters and keeps the others. */
+export function patchSearch(patch: Partial<ViewSearch>): (prev: Partial<ViewSearch>) => ViewSearch {
+  return (prev) => ({ ...withDefaults(prev), ...patch });
+}
+
 /** Returns the view state with every filter and the visibility at their defaults. */
 export function withoutFilters({ group, sel }: UrlOnlySearch): ViewSearch {
   return withDefaults({ group, ...(sel && { sel }) });

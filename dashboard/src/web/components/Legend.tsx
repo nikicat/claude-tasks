@@ -3,33 +3,19 @@
 // and highlighting", steps 2 and 4).
 
 import { useMemo } from 'react';
-import { Button } from 'react-aria-components';
 
 import type { RelationDirection } from '../../model/derive.ts';
 import { taskKey } from '../../model/task-graph.ts';
-import type { LevelCounts } from '../emphasis.ts';
-import { useSetSearch, useView } from '../use-view.ts';
-import { TaskId } from './TaskBits.tsx';
+import { RELATION_LABEL, type LevelCounts } from '../emphasis.ts';
+import { useView } from '../use-view.ts';
+import { ClearSelectionButton, TaskId } from './TaskBits.tsx';
 
 export function Legend() {
-  const { search, shown, highlight } = useView();
-  const setSearch = useSetSearch();
+  const { shown, highlight } = useView();
   const shownKeys = useMemo(() => new Set(shown.map(taskKey)), [shown]);
-  if (!search.sel) return null;
-  const clear = (
-    <Button data-part="button" onPress={() => setSearch({ sel: undefined })}>
-      Clear selection
-    </Button>
-  );
   const selected = highlight.selected;
-  if (!selected) {
-    return (
-      <div data-part="legend" role="status">
-        <span>This task is no longer open (closed, renamed, or its file was removed).</span>
-        {clear}
-      </div>
-    );
-  }
+  // A selection that is gone is reported in the pane (ui.md, "Empty and error states").
+  if (!selected) return null;
   const counts = highlight.count(shownKeys);
   return (
     <div data-part="legend" role="status">
@@ -42,19 +28,17 @@ export function Legend() {
       <span data-part="legend-hint">
         <kbd>n</kbd> next related
       </span>
-      {clear}
+      <ClearSelectionButton />
     </div>
   );
 }
-
-const SIDE_LABELS: Record<RelationDirection, string> = { up: 'Depends on', down: 'Blocks' };
 
 function RelatedKey({ direction, counts }: { direction: RelationDirection; counts: LevelCounts }) {
   return (
     <span data-part="legend-key" data-direction={direction}>
       <span data-part="legend-swatch" data-emphasis="direct" data-direction={direction} />
       <span data-part="legend-swatch" data-emphasis="indirect" data-direction={direction} />
-      {SIDE_LABELS[direction]} · {counts.direct} direct{counts.indirect > 0 && `, ${counts.indirect} further`}
+      {RELATION_LABEL[direction]} · {counts.direct} direct{counts.indirect > 0 && `, ${counts.indirect} further`}
     </span>
   );
 }
