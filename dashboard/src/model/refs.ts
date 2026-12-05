@@ -59,7 +59,7 @@ export function refProjectText(ref: Ref): WrittenProject | null {
   }
 }
 
-/** Returns the ref as a task writes it, the form RefText reads. */
+/** Returns the ref as a task file writes it. RefText reads this form back. */
 export function refText(ref: Ref): WrittenRef {
   return WrittenRef.parse(`${refProjectText(ref) ?? ''}${idText(ref.id)}`);
 }

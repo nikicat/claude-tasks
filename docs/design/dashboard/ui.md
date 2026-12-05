@@ -43,7 +43,7 @@ All views share one frame:
   not carry it.
 - **Narrow screens** (< 900 px): the rail becomes a menu button, and the pane
   becomes a full-screen dialog. The menu has the default width, not the chosen
-  one.
+  one, and is no wider than `--size-rail-modal-max`.
 
 ## Views
 

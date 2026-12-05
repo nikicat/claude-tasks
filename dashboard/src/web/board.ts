@@ -81,7 +81,7 @@ export class Board {
     return this.#index.sharesKey(path) ? path : null;
   }
 
-  /** Returns the project's label: its key, with the path that sharedKeyPath gives. */
+  /** Returns the project's label. The label is its key, and it adds the project's path when another project has the same key. */
   projectLabel(path: ProjectPath): string {
     return withPath(this.project(path).key, this.sharedKeyPath(path));
   }

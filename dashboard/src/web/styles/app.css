@@ -570,7 +570,7 @@
 
   [data-part='rail-modal'] {
     inset: 0 auto 0 0;
-    width: min(var(--size-rail), 85vw);
+    width: min(var(--size-rail), var(--size-rail-modal-max));
     box-shadow: var(--shadow-popover);
   }
 
