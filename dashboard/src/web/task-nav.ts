@@ -1,11 +1,11 @@
 // The pane's buttons and the keys act on the open task through one TaskNav, so
 // they do the same thing (ui.md, "Keyboard").
 
-import { useMatch, useNavigate, useRouterState } from '@tanstack/react-router';
+import { useMatch, useNavigate, useRouter, useRouterState } from '@tanstack/react-router';
 import { createContext, useEffect, useMemo, useState } from 'react';
 
 import { taskKey, type LocatorKey, type ResolvedTask } from '../model/task-graph.ts';
-import { listedViewAt, stepTarget, viewRows } from './listed-view.ts';
+import { listedViewAt, stepTarget, VIEW_PATHS, viewRows } from './listed-view.ts';
 import { useProvided } from './provided.ts';
 import { useSetSearch, useView, type NavigateOptions, type SearchPatch } from './use-view.ts';
 import { patchSearch, selectionOf, type Selection } from './view-search.ts';
@@ -18,6 +18,17 @@ const COPIED_MS = 1500;
 
 // The side pane beside a listed view, or the Task view.
 export type PaneVariant = 'side' | 'page';
+
+// Where the Task view's back button leads. It leads to a listed view, or to the
+// Task view of the task that opened this one (ui.md, "Task view").
+export type BackTo = 'list' | 'task';
+
+declare module '@tanstack/react-router' {
+  interface HistoryState {
+    // Set on the history entry of a Task view that the dashboard opened.
+    backTo?: BackTo;
+  }
+}
 
 // The task that the URL opens, and where. A gone task is one that the scan does
 // not have, or that the URL cannot name (ui.md, "Empty and error states").
@@ -47,12 +58,16 @@ export interface TaskNav {
   position: number | null;
   // The task whose ref was copied last, while the button says so.
   copied: LocatorKey | null;
+  backTo: BackTo;
   // Opens the task in place of the open one. The search patch changes more of the view state in the same history entry.
   open(task: ResolvedTask, search?: SearchPatch): void;
   maximize(): void;
   step(by: 1 | -1): void;
   copyRef(): void;
   close(): void;
+  // Goes back as the browser's Back does. A Task view that the dashboard did not
+  // open is replaced by the List, with its task selected (ui.md, "Task view").
+  back(): void;
 }
 
 export const TaskNavContext = createContext<TaskNav | null>(null);
@@ -62,12 +77,15 @@ export const useTaskNav = (): TaskNav => useProvided(TaskNavContext);
 
 interface ShowPageOptions extends NavigateOptions {
   search?: SearchPatch;
+  backTo: BackTo | undefined;
 }
 
 /** Returns the task navigation for the current route. */
 export function useTaskNavState(): TaskNav {
   const { board, shown, search } = useView();
   const navigate = useNavigate();
+  const { history } = useRouter();
+  const stored = useRouterState({ select: (s) => s.location.state.backTo });
   const setSearch = useSetSearch();
   const path = useRouterState({ select: (s) => s.location.pathname });
   const page = useMatch({ from: TASK_ROUTE, shouldThrow: false });
@@ -86,33 +104,44 @@ export function useTaskNavState(): TaskNav {
     const rows = viewRows(listedViewAt(path) ?? 'list', board, shown, search.group);
     const at = task ? rows.indexOf(task) : -1;
     const position = at === -1 ? null : at;
-    const showPage = (target: ResolvedTask, { replace = false, search: patch = {} }: ShowPageOptions = {}) =>
-      void navigate({ to: TASK_ROUTE, params: { sel: selectionOf(target) }, search: patchSearch({ ...patch, sel: undefined }), replace });
+    const showPage = (target: ResolvedTask, { replace = false, search: patch = {}, backTo }: ShowPageOptions) =>
+      void navigate({
+        to: TASK_ROUTE,
+        params: { sel: selectionOf(target) },
+        search: patchSearch({ ...patch, sel: undefined }),
+        state: backTo ? { backTo } : {},
+        replace,
+      });
     const open = (target: ResolvedTask, patch: SearchPatch = {}) =>
-      page ? showPage(target, { search: patch }) : setSearch({ ...patch, sel: selectionOf(target) });
+      page ? showPage(target, { search: patch, backTo: 'task' }) : setSearch({ ...patch, sel: selectionOf(target) });
 
     return {
       opened,
       rows,
       position,
       copied,
+      backTo: stored ?? 'list',
       open,
       maximize() {
-        if (task) showPage(task);
+        if (task) showPage(task, { backTo: 'list' });
       },
       step(by) {
         const next = stepTarget(rows, position, by);
         if (!next) return;
-        // Stepping in the Task view replaces its history entry, so Back skips the steps.
-        if (page) showPage(next, { replace: true });
+        // Stepping replaces the Task view's history entry (ui.md, "Task view").
+        if (page) showPage(next, { replace: true, backTo: stored });
         else open(next);
       },
       copyRef() {
         if (task) void navigator.clipboard?.writeText(board.from(null).written(task)).then(() => setCopied(taskKey(task)));
       },
       close: () => setSearch({ sel: undefined }),
+      back() {
+        if (stored) history.back();
+        else void navigate({ to: VIEW_PATHS.list, search: patchSearch({ sel: task && selectionOf(task) }), replace: true });
+      },
     };
-  }, [board, shown, search, navigate, setSearch, path, page, copied]);
+  }, [board, shown, search, navigate, history, stored, setSearch, path, page, copied]);
 }
 
 // The Task view always has a task open, even one that its URL cannot name.

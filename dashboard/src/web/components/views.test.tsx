@@ -276,6 +276,52 @@ describe('Task view', () => {
     await waitFor(() => expect(href(history)).toBe('/strata?sel=api%2Fbbbbb'));
   });
 
+  describe('back button', () => {
+    const backButton = () => pane().querySelector<HTMLElement>('[data-part=pane-bar] [data-part=pane-actions] button:last-child')!;
+    const press = async (el: HTMLElement) => userEvent.setup().click(el);
+
+    it('goes Back to the listed view that was maximized, also after a step', async () => {
+      const { history } = await open('/strata?sel=api%2Fbbbbb');
+      await press(screen.getByLabelText('Maximize to Task view'));
+      await waitFor(() => expect(href(history)).toBe('/t/api/bbbbb'));
+      await act(async () => fireEvent.keyDown(document.body, { key: ']' }));
+      await waitFor(() => expect(href(history)).toBe('/t/api/ccccc'));
+      expect(backButton().getAttribute('aria-label')).toBe('Back to the list');
+      await press(backButton());
+      await waitFor(() => expect(href(history)).toBe('/strata?sel=api%2Fbbbbb'));
+    });
+
+    it('goes Back to the task that opened this one', async () => {
+      const { history } = await open('/?sel=api%2Fbbbbb');
+      await press(screen.getByLabelText('Maximize to Task view'));
+      await waitFor(() => expect(href(history)).toBe('/t/api/bbbbb'));
+      await press(pane().querySelector<HTMLElement>('[data-list=depends-on] [data-part=task-link]')!);
+      await waitFor(() => expect(href(history)).toBe('/t/api/aaaaa'));
+      expect(backButton().getAttribute('aria-label')).toBe('Back');
+      await press(backButton());
+      await waitFor(() => expect(href(history)).toBe('/t/api/bbbbb'));
+      expect(backButton().getAttribute('aria-label')).toBe('Back to the list');
+      await press(backButton());
+      await waitFor(() => expect(href(history)).toBe('/?sel=api%2Fbbbbb'));
+    });
+
+    it('leads a Task view opened from a link to the List, with the task selected', async () => {
+      const { history } = await open('/t/api/bbbbb', { before: ['/strata'] });
+      expect(backButton().getAttribute('aria-label')).toBe('Back to the list');
+      await press(backButton());
+      await waitFor(() => expect(href(history)).toBe('/?sel=api%2Fbbbbb'));
+      // It replaced the Task view's entry.
+      await act(async () => history.back());
+      await waitFor(() => expect(href(history)).toBe('/strata'));
+    });
+
+    it('leads a Task view of a gone task to the List', async () => {
+      const { history } = await open('/t/garbage');
+      await press(backButton());
+      await waitFor(() => expect(href(history)).toBe('/'));
+    });
+  });
+
   it('shows a URL that names no task as no longer open', async () => {
     await open('/t/garbage');
     expect(screen.getByText(/no longer open/)).toBeTruthy();

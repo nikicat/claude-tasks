@@ -81,6 +81,19 @@ The pane maximized into the main area:
 - **Left column:** the body at a readable width.
 - **Right column:** *Depends on*, *Blocks*, and the umbrella's other open
   steps.
+- **Back button**, in the bar's top right corner, where the side pane has
+  *Maximize*. It does what the browser's Back does, and its look says where
+  that leads:
+  - after *Maximize*: the maximize icon with its arrows turned inwards,
+    labelled *Back to the list*;
+  - after a task opened from another Task view, through a ref link, a
+    relation row or the search: a curved return arrow, labelled *Back*.
+
+  Stepping with `[` and `]` replaces the history entry, so the button keeps
+  its look. A Task view that the dashboard did not open, such as one reached
+  through a shared link, has nothing to go back to: its button has the
+  *Back to the list* look and replaces the Task view with the List, with the
+  task selected.
 
 ## Projects
 

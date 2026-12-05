@@ -15,7 +15,7 @@ import { counted } from '../text.ts';
 import { remarkDropTitle, remarkTaskRefs, taskRefOf } from '../markdown.ts';
 import { useNarrowScreen } from '../narrow-screen.ts';
 import { useProvided } from '../provided.ts';
-import { placeOf, useTaskNav, type PaneVariant } from '../task-nav.ts';
+import { placeOf, useTaskNav, type BackTo, type PaneVariant } from '../task-nav.ts';
 import { useView } from '../use-view.ts';
 import { StatusIcon } from './StatusIcon.tsx';
 import { Resizer, type PanelSize } from './Resizer.tsx';
@@ -69,6 +69,11 @@ export function TaskPane() {
       // ui.md, "Empty and error states".
       return (
         <PaneFrame variant={opened.where}>
+          {opened.where === 'page' && (
+            <PaneBar>
+              <BackButton />
+            </PaneBar>
+          )}
           <p data-part="empty-state" role="status">
             This task is no longer open (closed, renamed, or its file was removed).
           </p>
@@ -122,6 +127,15 @@ function PaneFrame({ variant, children }: { variant: PaneVariant; children: Reac
   );
 }
 
+function PaneBar({ lead, children }: { lead?: ReactNode; children: ReactNode }) {
+  return (
+    <div data-part="pane-bar">
+      {lead}
+      <div data-part="pane-actions">{children}</div>
+    </div>
+  );
+}
+
 function CopyRefButton() {
   const nav = useTaskNav();
   const { task } = usePane();
@@ -136,32 +150,49 @@ function SidePaneBar() {
   const nav = useTaskNav();
   const { task } = usePane();
   return (
-    <div data-part="pane-bar">
-      <TaskId task={task} from={null} />
-      <div data-part="pane-actions">
-        <CopyRefButton />
-        <Button data-part="button" aria-label="Maximize to Task view" onPress={nav.maximize}>
-          <Icon path="M7 1.5 L10.5 1.5 L10.5 5 M10.5 1.5 L6.5 5.5 M5 10.5 L1.5 10.5 L1.5 7 M1.5 10.5 L5.5 6.5" />
-        </Button>
-        <Button data-part="button" aria-label="Close" onPress={nav.close}>
-          <Icon path="M2 2 L10 10 M10 2 L2 10" />
-        </Button>
-      </div>
-    </div>
+    <PaneBar lead={<TaskId task={task} from={null} />}>
+      <CopyRefButton />
+      <Button data-part="button" aria-label="Maximize to Task view" onPress={nav.maximize}>
+        <Icon path="M7 1.5 L10.5 1.5 L10.5 5 M10.5 1.5 L6.5 5.5 M5 10.5 L1.5 10.5 L1.5 7 M1.5 10.5 L5.5 6.5" />
+      </Button>
+      <Button data-part="button" aria-label="Close" onPress={nav.close}>
+        <Icon path="M2 2 L10 10 M10 2 L2 10" />
+      </Button>
+    </PaneBar>
   );
 }
 
 function PageBar() {
   const nav = useTaskNav();
   return (
-    <div data-part="pane-bar">
-      <span data-part="pane-position">
-        {nav.position === null ? 'Not in the list' : `${nav.position + 1} of ${nav.rows.length}`} · <kbd>[</kbd> <kbd>]</kbd> to step
-      </span>
-      <div data-part="pane-actions">
-        <CopyRefButton />
-      </div>
-    </div>
+    <PaneBar
+      lead={
+        <span data-part="pane-position">
+          {nav.position === null ? 'Not in the list' : `${nav.position + 1} of ${nav.rows.length}`} · <kbd>[</kbd> <kbd>]</kbd> to step
+        </span>
+      }
+    >
+      <CopyRefButton />
+      <BackButton />
+    </PaneBar>
+  );
+}
+
+// The back button's look by where it leads (ui.md, "Task view").
+const BACK_BUTTON: Record<BackTo, { label: string; icon: string }> = {
+  // The maximize icon with its arrows turned inwards.
+  list: { label: 'Back to the list', icon: 'M6.5 2 L6.5 5.5 L10 5.5 M6.5 5.5 L10.5 1.5 M5.5 10 L5.5 6.5 L2 6.5 M5.5 6.5 L1.5 10.5' },
+  // A curved return arrow.
+  task: { label: 'Back', icon: 'M4 2.5 L1.5 5 L4 7.5 M1.5 5 L7.5 5 A3 3 0 0 1 7.5 11 L5.5 11' },
+};
+
+function BackButton() {
+  const nav = useTaskNav();
+  const { label, icon } = BACK_BUTTON[nav.backTo];
+  return (
+    <Button data-part="button" aria-label={label} onPress={nav.back}>
+      <Icon path={icon} />
+    </Button>
   );
 }
 
