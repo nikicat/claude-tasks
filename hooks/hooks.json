@@ -1,10 +1,17 @@
 {
-  "description": "Inject the repo's open .tasks/ at session start, resume and after compaction",
+  "description": "Lists the open tasks of the nearest project with .tasks/ at every session start, compaction included, and warns about duplicate task ids",
   "hooks": {
     "SessionStart": [
       {
+        "matcher": "startup|resume|clear|fork",
         "hooks": [
           { "type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}/hooks/session-start.sh\"", "timeout": 10 }
+        ]
+      },
+      {
+        "matcher": "compact",
+        "hooks": [
+          { "type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}/hooks/session-start.sh\" compact", "timeout": 10 }
         ]
       }
     ]

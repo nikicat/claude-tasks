@@ -1,0 +1,51 @@
+{
+  "name": "claude-tasks-dashboard",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=26"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build && vite build -c vite.server.config.ts",
+    "serve": "node src/server/main.ts",
+    "json": "node src/server/main.ts json",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "lint:css": "stylelint 'src/web/styles/**/*.css'"
+  },
+  "devDependencies": {
+    "@testing-library/react": "16.3.3",
+    "@testing-library/user-event": "14.6.14",
+    "@types/ini": "4.1.1",
+    "@types/mdast": "4.0.4",
+    "@types/node": "26.6.11",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.3.1",
+    "jsdom": "31.0.1",
+    "stylelint": "18.2.0",
+    "typescript": "7.0.2",
+    "vite": "8.4.1",
+    "vitest": "5.1.2"
+  },
+  "dependencies": {
+    "@tanstack/react-router": "1.170.46",
+    "ini": "7.0.0",
+    "mdast-util-find-and-replace": "3.0.5",
+    "mdast-util-from-markdown": "2.1.0",
+    "mdast-util-frontmatter": "2.0.1",
+    "mdast-util-to-string": "4.0.0",
+    "micromark-extension-frontmatter": "2.0.0",
+    "react": "19.3.1",
+    "react-aria": "3.54.0",
+    "react-aria-components": "1.23.0",
+    "react-dom": "19.3.1",
+    "react-markdown": "10.1.0",
+    "remark-gfm": "4.0.1",
+    "temporal-polyfill": "1.0.9",
+    "unist-util-visit": "5.2.0",
+    "yaml": "2.9.1",
+    "zod": "4.6.7"
+  }
+}
