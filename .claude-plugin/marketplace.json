@@ -7,8 +7,8 @@
     {
       "name": "tasks",
       "source": "./",
-      "description": "Task tracking as plain Markdown files in each repo's .tasks/, deleted when done"
+      "description": "Task tracking as plain Markdown files in each project's .tasks/, deleted when done"
     }
   ],
-  "description": "Task tracking as plain Markdown files in git repos"
+  "description": "Task tracking as plain Markdown files, with or without git"
 }
