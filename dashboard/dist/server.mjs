@@ -1,4 +1,5 @@
 import { createRequire } from "node:module";
+import { statSync } from "node:fs";
 import { parseArgs } from "node:util";
 import { glob, readFile, readdir, stat } from "node:fs/promises";
 import { createServer } from "node:http";
@@ -6060,8 +6061,8 @@ var PROJECT_PART = String.raw`(?:(?<namespace>${NAME_PATTERN})/)?(?<project>${NA
 var ID_PART = `T(?<id>${ID})`;
 var REF = new RegExp(`^(?:${PROJECT_PART})?${ID_PART}$`);
 var WrittenRef = string$2().regex(REF).brand();
-string$2().regex(new RegExp(`^${PROJECT_PART}$`)).brand();
-string$2().regex(new RegExp(`^${ID_PART}$`)).brand();
+var WrittenProject = string$2().regex(new RegExp(`^${PROJECT_PART}$`)).brand();
+var WrittenId = string$2().regex(new RegExp(`^${ID_PART}$`)).brand();
 var REF_IN_PROSE = new RegExp(String.raw`(?<![\w/#.-])(?:${PROJECT_PART})?${ID_PART}(?![\w-])`, "g");
 var RefText = WrittenRef.transform((text) => {
 	const { namespace, project, id } = REF.exec(text).groups;
@@ -6081,6 +6082,21 @@ var RefText = WrittenRef.transform((text) => {
 		id
 	};
 }).pipe(Ref);
+function idText(id) {
+	return WrittenId.parse(`T${id}`);
+}
+/** Returns the project part of a ref as written, or null for a local ref. */
+function refProjectText(ref) {
+	switch (ref.kind) {
+		case "local": return null;
+		case "sameNamespace": return WrittenProject.parse(`${ref.project}#`);
+		case "qualified": return WrittenProject.parse(`${ref.namespace}/${ref.project}#`);
+	}
+}
+/** Returns the ref as a task file writes it. RefText reads this form back. */
+function refText(ref) {
+	return WrittenRef.parse(`${refProjectText(ref) ?? ""}${idText(ref.id)}`);
+}
 function namedKey(ref, referring) {
 	if (ref.kind === "qualified") return projectKey({
 		kind: "qualified",
@@ -6241,6 +6257,13 @@ var ResolvedRef = object({
 function openTargets(refs) {
 	return refs.flatMap((r) => r.resolution.kind === "open" ? r.resolution.targets : []);
 }
+/** Returns the refs that name no open task, in the order the refs are given. */
+function unresolvedRefs(refs) {
+	return refs.flatMap((r) => r.resolution.kind === "open" ? [] : [{
+		ref: r.ref,
+		kind: r.resolution.kind
+	}]);
+}
 var ResolutionProblem = discriminatedUnion("kind", [object({
 	kind: literal("self-dep"),
 	ref: Ref
@@ -6283,6 +6306,9 @@ var ResolvedTask = object({
 	rank: Rank,
 	problems: array(ResolutionProblem)
 });
+function byRank(a, b) {
+	return a.rank - b.rank;
+}
 ResolvedTask.pick({
 	deps: true,
 	umbrella: true,
@@ -25958,9 +25984,73 @@ var TasksDir = class {
 		};
 	}
 };
+// src/server/task-list.ts
+function listEntry({ project, file }) {
+	return join(project, file).replaceAll(/[% \t]/g, encodeURIComponent);
+}
+/**
+* Returns a header line, then one tab-separated line per task, in rank order.
+* skills/tasks/SKILL.md, "Overview and planning", gives the form of each cell.
+*/
+function taskListText(graph) {
+	const columns = [
+		{
+			name: "project",
+			cell: (t) => t.task.project
+		},
+		{
+			name: "id",
+			cell: (t) => idText(t.task.id)
+		},
+		{
+			name: "planning",
+			cell: (t) => t.planning
+		},
+		{
+			name: "waits-on",
+			cell: (t) => openTargets(t.deps).map(listEntry).join(" ")
+		},
+		{
+			name: "needed-by",
+			cell: (t) => t.dependents.map(listEntry).join(" ")
+		},
+		{
+			name: "unresolved",
+			cell: (t) => unresolvedRefs(t.deps).map((u) => `${refText(u.ref)}:${u.kind}`).join(" ")
+		},
+		{
+			name: "file",
+			cell: (t) => listEntry(t.task)
+		},
+		{
+			name: "title",
+			cell: (t) => t.task.title.replaceAll(/\s+/g, " ")
+		}
+	];
+	const rows = graph.tasks.toSorted(byRank).map((t) => columns.map((c) => c.cell(t)));
+	return tsv(columns.map((c) => c.name), rows);
+}
+/**
+* Returns a header line, then one tab-separated line per project, in snapshot
+* order. A project with no open tasks has its line too. The name is the key
+* that refs give.
+*/
+function projectListText(graph) {
+	return tsv(["path", "name"], graph.projects.map((p) => [p.path, p.key]));
+}
+function tsv(header, rows) {
+	return [header, ...rows].map((row) => `${row.join("	")}\n`).join("");
+}
 // src/server/main.ts
 var USAGE = `usage: node dashboard/dist/server.mjs [--port N] [DIR]   serve the dashboard for DIR, default the current directory
-       node dashboard/dist/server.mjs json [DIR]         print the resolved task graph of DIR`;
+       node dashboard/dist/server.mjs json [DIR]         print the resolved task graph of DIR
+       node dashboard/dist/server.mjs list [DIR]         print one tab-separated line per task of DIR
+       node dashboard/dist/server.mjs projects [DIR]     print the path and name of each project of DIR`;
+var QUERIES = [
+	"json",
+	"list",
+	"projects"
+];
 function parseCommand(args) {
 	let parsed;
 	try {
@@ -25986,19 +26076,20 @@ function parseCommand(args) {
 	}
 	if (parsed.values.help) return { kind: "help" };
 	const [first, ...rest] = parsed.positionals;
-	if (first === "json") {
-		if (rest.length > 1) return {
-			kind: "usage-error",
-			message: `unknown arguments: ${rest.slice(1).join(" ")}`
-		};
-		return {
-			kind: "json",
-			root: absolutePath(rest[0] ?? ".")
-		};
-	}
-	if (rest.length > 0) return {
+	const query = QUERIES.find((q) => q === first);
+	const dirs = query ? rest : parsed.positionals;
+	if (dirs.length > 1) return {
 		kind: "usage-error",
-		message: `unknown arguments: ${rest.join(" ")}`
+		message: `unknown arguments: ${dirs.slice(1).join(" ")}`
+	};
+	const root = absolutePath(dirs[0] ?? ".");
+	if (!statSync(root, { throwIfNoEntry: false })?.isDirectory()) return {
+		kind: "usage-error",
+		message: `not a directory: ${root}`
+	};
+	if (query) return {
+		kind: query,
+		root
 	};
 	const port = PortText.safeParse(parsed.values.port);
 	if (!port.success) return {
@@ -26007,10 +26098,17 @@ function parseCommand(args) {
 	};
 	return {
 		kind: "serve",
-		root: absolutePath(first ?? "."),
+		root,
 		port: port.data
 	};
 }
+async function taskGraphOf(root) {
+	return buildTaskGraph(await scan(root));
+}
+process.stdout.on("error", (error) => {
+	if (error.code !== "EPIPE") throw error;
+	process.exit(0);
+});
 var command = parseCommand(process.argv.slice(2));
 switch (command.kind) {
 	case "help":
@@ -26021,7 +26119,13 @@ switch (command.kind) {
 		process.exitCode = 2;
 		break;
 	case "json":
-		process.stdout.write(`${JSON.stringify(TaskGraph.encode(buildTaskGraph(await scan(command.root))), null, 2)}\n`);
+		process.stdout.write(`${JSON.stringify(TaskGraph.encode(await taskGraphOf(command.root)), null, 2)}\n`);
+		break;
+	case "list":
+		process.stdout.write(taskListText(await taskGraphOf(command.root)));
+		break;
+	case "projects":
+		process.stdout.write(projectListText(await taskGraphOf(command.root)));
 		break;
 	case "serve": {
 		const web = await orIfMissing(StaticFiles.read(WEB_DIR), null);

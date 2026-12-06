@@ -32,7 +32,8 @@ dashboard/
       graph.ts          # generic Digraph: components (Tarjan), layers, reachability
       filter.ts         # task filter and project visibility (PV4)
     server/             # Node only
-      main.ts           # CLI: [--port N] [DIR] | json [DIR]
+      main.ts           # the command line
+      task-list.ts      # the plain-text output of `list` and `projects`
       scan.ts           # recursive project discovery, task files (PV1.1, PV1.3)
       file-cache.ts     # reads a file again only after it changes (§ Server (security))
       name-sources.ts   # optional name sources; the directory name otherwise (PV1.2)
@@ -68,7 +69,7 @@ dashboard/
       styles/app.css    # app CSS, @layer app, keyed on data-part (PV8)
   test/
     fixtures.ts         # builds fixture projects in temp dirs, git optional
-    graphs.ts           # builds snapshots and task graphs in memory, for the model and web tests
+    graphs.ts           # builds snapshots and task graphs in memory, for tests that need no files
   dist/                 # committed build output (PV-B)
     server.mjs          # bundled server, its libraries included
     web/                # bundled app
@@ -201,7 +202,14 @@ that rebuild `dist/`.
 ```sh
 node dashboard/dist/server.mjs [--port N] [DIR]   # serves DIR (default: the cwd) and prints the URL
 node dashboard/dist/server.mjs json [DIR]         # the TaskGraph (resolved + derived) to stdout
+node dashboard/dist/server.mjs list [DIR]         # one tab-separated line per task, in rank order
+node dashboard/dist/server.mjs projects [DIR]     # the path and name of each project, open tasks or not
 ```
+
+The tasks skill reads `list` and `projects`. Their lines are plain text, so
+that the skill needs no JSON tool such as `jq`. The skill reads their columns
+by position, and `server/skill-columns.test.ts` checks its commands against
+the headers.
 
 The plugin gets a `/tasks:dashboard [dir]` slash command, and the skill a
 "Dashboard" operation that points to it. It starts the server in the
@@ -216,7 +224,7 @@ those projects.
 
 | PV | Covers |
 |---|---|
-| PV-T1 `src/server/*.test.ts` | Fixture projects built in temp dirs (`test/fixtures.ts`), with git only where a test needs it: projects at any depth without a VCS, a nested project (submodule), names from the git adapter (clone, worktree, broken `.git`), malformed files, legacy `0007` ids, duplicate ids, a non-task `README.md`. Asserts the snapshot. `src/model/snapshot.test.ts` round-trips it through `encode`, JSON and `decode` |
+| PV-T1 `src/server/*.test.ts` | Fixture projects built in temp dirs (`test/fixtures.ts`), with git only where a test needs it: projects at any depth without a VCS, a nested project (submodule), names from the git adapter (clone, worktree, broken `.git`), malformed files, legacy `0007` ids, duplicate ids, a non-task `README.md`. Asserts the snapshot. `src/model/snapshot.test.ts` round-trips it through `encode`, JSON and `decode`. The text of `list` and `projects`, and the skill's commands that read it, are checked on graphs built in memory (`test/graphs.ts`) |
 | PV-T2 `src/model/*.test.ts` | Parsing, ref forms (relative namespace), dep states, dependents, umbrellas and primary umbrella, planning status, strata (chains, diamonds, cycles, self-deps), rank, related (direction, distance) |
 | PV-T3 `src/web/**/*.test.ts` and `*.test.tsx` | List sections and Strata lanes (`arrange`), ref labels (`board`), emphasis levels, the keymap (`hotkeys`) and the URL codec (`view-search`). The views render emphasis in List and Strata, select through the URL, and render the parts that DP8's test checks. The pane shows the relations, links refs in prose but not in code (`markdown`), renders no raw HTML from a body containing `<script>`, and maximizes through the route. The theme switch sets `data-theme` and persists it, and the stored theme is applied before the app loads. Rescan keeps the URL, and an unreachable server leaves the last board and a toast. That a user stylesheet rule beats an app rule without `!important` is checked by hand in a browser, because jsdom has no cascade layers |
 | PV-T4 CI | `tsc --noEmit`, `vitest run`, stylelint, `npm run build` and the `dist/` drift check |

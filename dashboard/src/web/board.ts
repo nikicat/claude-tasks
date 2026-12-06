@@ -3,7 +3,7 @@ import { taskFilePath, type AbsolutePath, type ProjectPath } from '../model/path
 import type { Project } from '../model/project.ts';
 import { ProjectIndex } from '../model/resolve.ts';
 import { crossProjectRef, idText, RefText, refProjectText, refText, type Ref, type WrittenId, type WrittenProject, type WrittenRef } from '../model/refs.ts';
-import { locatorKey, locatorOf, openTargets, taskKey, type LocatorKey, type ResolvedTask, type TaskGraph, type TaskLocator } from '../model/task-graph.ts';
+import { byRank, locatorKey, locatorOf, openTargets, taskKey, type LocatorKey, type ResolvedTask, type TaskGraph, type TaskLocator } from '../model/task-graph.ts';
 import type { Task } from '../model/task.ts';
 import type { Selection } from './view-search.ts';
 
@@ -149,9 +149,6 @@ export class RefsFrom {
   }
 }
 
-function byRank(a: ResolvedTask, b: ResolvedTask): number {
-  return a.rank - b.rank;
-}
 
 function problemCounts(graph: TaskGraph): Map<ProjectPath, number> {
   const counts = new Map(graph.projects.map((p) => [p.path, p.problems.length]));

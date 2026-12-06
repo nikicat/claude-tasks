@@ -20,10 +20,11 @@ VCS-free core, and git adds optional extras, as the dashboard does
 - New ids are checked against current files; with git, also against history.
 - Projects are named by their directory; with git, by the origin remote.
 - The overview ("what's open", planning) and ref resolution use the
-  dashboard's `json` command, so the skill and the dashboard share one
-  implementation. Skill users then need node >= 26.
+  dashboard's `list` command, so the skill and the dashboard share one
+  implementation. `list` prints plain text, so the skill needs no JSON tool.
+  Skill users then need node >= 26.
 - "Newest clone wins" goes away: every project is listed.
 
 ## State
 Split into steps: T1ab8n (skill text), Tn92x9 (session hook) and Tnjbk9 (overview
-through `json`, after the resolver and a bundled server).
+through `list`, after the resolver and a bundled server).

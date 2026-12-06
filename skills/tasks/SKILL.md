@@ -1,6 +1,6 @@
 ---
 name: tasks
-description: Track tasks as plain Markdown files in each project's `.tasks/`. One file per open task, deleted when done; with git, history is the archive. Cross-project deps via `name#Tid`, and an overview by scanning ~/src. Promotes ad-hoc work to a tracked task when it outgrows the session. Use when the user wants to add, list, start, or finish a task, or make one wait on another, asks "what's open/next", wants to plan their day/week across projects, wants task tracking set up in a project, references a task id like T7kq2x, api#Tm3xaj or owner/repo#Tm3xaj, or when working in a project that has `.tasks/`.
+description: Track tasks as plain Markdown files in each project's `.tasks/`. One file per open task, deleted when done; with git, history is the archive. Cross-project deps via `name#Tid`, and an overview across all the user's projects. Promotes ad-hoc work to a tracked task when it outgrows the session. Use when the user wants to add, list, start, or finish a task, or make one wait on another, asks "what's open/next", wants to plan their day/week across projects, wants task tracking set up in a project, references a task id like T7kq2x, api#Tm3xaj or owner/repo#Tm3xaj, or when working in a project that has `.tasks/`.
 ---
 
 # Tasks as files
@@ -8,8 +8,17 @@ description: Track tasks as plain Markdown files in each project's `.tasks/`. On
 No tool, no database, no VCS required. A **project** is any directory that
 holds a `.tasks/` directory, and its open tasks live there. A closed task is a
 deleted file. Every project has its own tasks, and the overview comes from
-scanning `~/src`. Git adds history, owners and names from remotes; everything
-that needs it is in "With git" at the end.
+scanning the projects root. Git adds history, owners and names from remotes;
+everything that needs it is in "With git" at the end.
+
+**The projects root** is the directory that holds all the user's projects, at
+any depth, such as `~/src` or `/workspaces`. There is no fixed default. Use
+the directory the user names, or the one their memory or `CLAUDE.md` records.
+Otherwise ask once, suggest the directory above the current project, and offer
+to remember the answer. In the commands below, `$ROOT` stands for it. Write
+the path in its place. Write it as an absolute path, with `~` expanded, such
+as `/home/me/src`. The commands put `$ROOT` in quotes, and the shell does not
+expand `~` inside quotes.
 
 **Only projects that already have `.tasks/` are tracked.** Never create
 `.tasks/` unless the user asks to set up tracking. The directory is `.tasks/`,
@@ -139,30 +148,60 @@ link `#12` to an issue or PR. File names stay `7kq2x-slug.md`.
 When writing a reference, use the shortest form that's unambiguous from the
 project the task is in.
 
-**Resolve a reference** to a project directory: look under `~/src` for a
-directory with that name that holds `.tasks/`. When several match, check each
-and report if they disagree.
+**Resolve references** with the task list (see "Overview and planning"). It
+resolves every dep in the projects under the projects root. A local ref, such
+as `T7kq2x`, names the referring project. A ref with a project name, such as
+`billing#T7kq2x`, names the referring project when that project has that name.
+Otherwise it names every project with that name. When the referring project
+has that name but not the task, the dep is missing, even if another project
+with that name has the task.
+When a ref names several projects, the `waits-on` column lists each copy of
+the task. Look up the line of each copy, and tell the user when their planning
+or title differ.
 
-**A personal tasks project** (say `tasks`, anywhere under `~/src`, usually
-private) holds two kinds of task: work that isn't tied to any project, and
-umbrella tasks (see "One task, one step") that span projects. Such an umbrella
+This command prints the header and the line of one task. Replace
+`acme-billing` with the project's directory under the root, as the `project`
+column shows it. Replace `T7kq2x` with the task's id.
+
+```sh
+node "${CLAUDE_PLUGIN_ROOT}/dashboard/dist/server.mjs" list "$ROOT" \
+  | awk -F'\t' 'NR == 1 || ($1 == "acme-billing" && $2 == "T7kq2x")'
+```
+
+To look up a task that `waits-on` or `needed-by` lists, match the entry
+against the `file` column instead:
+
+```sh
+node "${CLAUDE_PLUGIN_ROOT}/dashboard/dist/server.mjs" list "$ROOT" \
+  | awk -F'\t' 'NR == 1 || $7 == "acme-billing/.tasks/7kq2x-fix-login.md"'
+```
+
+**A personal tasks project** (say `tasks`, anywhere under the projects root,
+usually private) holds two kinds of task: work that isn't tied to any project,
+and umbrella tasks (see "One task, one step") that span projects. Such an umbrella
 lists its per-project subtasks in `deps` with references, so it shows as ready
 once they are all closed. Each subtask says `part of tasks#Th4tzb` in its
 body. If the tasks project is private, leave that backlink out of subtasks in
 shared projects, because others can't resolve it.
 
-**Dependency state.** Resolve the reference to a project `$d`, then:
+**Dependency state** comes from the task list. A dep is in one of three
+states:
 
-1. `$d/.tasks/xxxxx-*.md` exists → **open**.
-2. Otherwise → **closed or unknown**: the task was done, or the id never
-   existed, or the project isn't here. With git, tell these apart (see "With
-   git").
+1. **Open**: a project the ref names has the task. The `waits-on` column
+   lists it.
+2. **Missing**: the project is there, but the task is not. The task was done,
+   or the id never existed. The `unresolved` column lists it as
+   `T7kq2x:missing`. With git, tell these apart (see "With git").
+3. **No project**: no project under the projects root has that name. The
+   `unresolved` column lists it as `billing#T7kq2x:no-project`. Report it.
 
 **Blocked and ready come from the deps**, never from `status:`. A `todo` task
 is **blocked** while any of its deps is open, and **ready** when none is. A
-dep that is closed or unknown doesn't block. Never write `status: blocked`: it
-repeats `deps` and goes stale when a dep closes. A file that still says it
-reads as `todo`; change it to `todo` when you next touch the file.
+dep that is missing or has no project doesn't block. The task list gives
+this in its `planning` column (see "Overview and planning"). Never write
+`status: blocked`. It repeats `deps`, and it goes stale when a dep closes. A
+file that still has `status: blocked` reads as `todo`. Change it to `todo`
+when you next touch the file.
 
 ## Operations (in one project)
 
@@ -195,26 +234,58 @@ on something that isn't a task, such as a review or a release, goes in the
 body, or becomes a task of its own that this one deps on.
 
 **Done.** Delete the file (`rm .tasks/7kq2x-*.md`) along with the change that
-resolves it, so the same change closes the task and ships the fix. Then check
-whether this unblocks anything elsewhere:
-`bash -c "grep -l '<name>#T7kq2x' ~/src/{*,*/*,*/*/*}/.tasks/*-*.md"`.
+resolves it, so the same change closes the task and ships the fix. Before you
+delete it, look up its line (see "Resolve references"). The `needed-by`
+column lists the tasks that wait on it, so note them. After you delete the
+file, run the task list again, and find the noted tasks in its `file` column.
+Tell the user which of them it now shows as `ready`.
 
 ## Overview and planning (all projects)
 
-Projects sit at depth 1 to 3 under `~/src`. This scan finds every open task:
+The task list covers every open task under the projects root. The
+dashboard's `list` command prints it, and it needs `node` 26 or newer:
 
 ```sh
-bash -c "grep -H -e '^status:' -e '^due:' -e '^deps:' -e '^# ' ~/src/{*,*/*,*/*/*}/.tasks/*-*.md 2>/dev/null"
+node "${CLAUDE_PLUGIN_ROOT}/dashboard/dist/server.mjs" list "$ROOT"
+```
+
+It prints a header line, then one tab-separated line per task, in planning
+order. Doing comes first, then ready, then blocked. Within each, the tasks
+that unblock the most come first. The columns are:
+
+- `project`: the project's directory under the root;
+- `id`: the task's id;
+- `planning`: `doing`, `ready`, `blocked`, or `other` for a missing or
+  unknown status;
+- `waits-on`: the open tasks it waits on;
+- `needed-by`: the open tasks that wait on it;
+- `unresolved`: its deps that name no open task, with their state;
+- `file`: the task file, in the form below;
+- `title`: the task's title.
+
+The `file` column, and each entry of a column that lists tasks, is the path
+of a task file under the root, such as `work/api/.tasks/7kq2x-fix-login.md`.
+Entries are separated by spaces. In each path, `%`, space and tab are written
+as `%25`, `%20` and `%09`. Such a
+path is not a ref: to put the task in `deps`, write a ref as "Referring to
+tasks" says. The list leaves out due dates. This prints the tasks that have
+one:
+
+```sh
+(cd "$ROOT" && node "${CLAUDE_PLUGIN_ROOT}/dashboard/dist/server.mjs" list . \
+  | cut -f7 | tail -n +2 \
+  | awk '{ gsub(/%20/, " "); gsub(/%09/, "\t"); gsub(/%25/, "%"); print }' \
+  | tr '\n' '\0' | xargs -0 grep -H '^due:')
 ```
 
 When the user asks "what's open", or to plan their day or week, group the
-results by project and then rank them:
+tasks by project and then rank them:
 
 1. `doing`, since it is already in flight.
 2. Overdue, or due within the planning window.
-3. Ready (`todo` with no open deps). Prefer tasks that other tasks depend on,
-   because finishing them unblocks the most.
-4. Blocked (`todo` with open deps), listed with what each one waits on.
+3. Ready. Prefer the tasks that other tasks wait on, because finishing them
+   unblocks the most.
+4. Blocked, listed with what each one waits on.
 
 Propose an order that fits the window and ask the user to adjust it. The plan
 isn't stored anywhere: it is derived from the files each time.
@@ -222,7 +293,7 @@ isn't stored anywhere: it is derived from the files each time.
 **Dashboard.** When the user wants to see the tasks rather than read a list,
 or to browse their dependency chains, point them to `/tasks:dashboard [dir]`.
 Refs resolve only between the projects under `dir`, so for cross-project deps
-run it on `~/src`.
+run it on the projects root.
 
 ## Setup in a new project
 
@@ -251,11 +322,23 @@ stay in history:
 write `(task T7kq2x)` in the message, never `closes`/`fixes` followed by an
 id, since those are GitHub's issue-closing keywords.
 
-**Done or unknown.** A dep whose file is gone (Dependency state, case 2) is
-**done** when `git -C "$d" log --diff-filter=D --format=%h -- '.tasks/xxxxx-*'`
-prints a commit. The clone may be stale: offer to `git -C "$d" fetch` and
-check `origin/HEAD` when it matters. Otherwise it is **unknown** (not cloned,
-or the id never existed): report it, though it doesn't block.
+**Done or a typo.** A `missing` dep (Dependency state, case 2) is **done**
+when `git -C "$d" log --diff-filter=D --format=%h -- '.tasks/xxxxx-*'` prints
+a commit. Here `$d` is the directory of the project that the ref names. For a
+ref like `T7kq2x`, `$d` is the task's own project. For a ref like
+`billing#T7kq2x`, look `$d` up with the `projects` command. It prints every
+project under the root, including those with no open tasks, with its path and
+its name, such as `acme/billing`. When the ref leaves out the owner, add the
+referring repo's owner (see below). Then look the name up:
+
+```sh
+d="$ROOT/$(node "${CLAUDE_PLUGIN_ROOT}/dashboard/dist/server.mjs" projects "$ROOT" \
+    | awk -F'\t' '$2 == "acme/billing" { print $1; exit }')"
+```
+
+The clone may be stale, so offer to `git -C "$d" fetch` and check
+`origin/HEAD` when it matters. When no commit deleted the file, the id never
+existed there. Report it, though it doesn't block.
 
 **Ids are never reused.** When drawing a new id, take the used ids from
 history too, deleted tasks included, with this `used=` line in New's snippet:
@@ -287,25 +370,16 @@ its directory name. References use the remote's forms:
   owner differs from the current repo's. A personal tasks repo under another
   owner refers to its subtasks this way.
 
-To resolve a reference, match on the remote. Build the map once per session,
-which takes a few seconds:
-
-```sh
-bash -c 'for d in ~/src/{*,*/*,*/*/*}/; do [ -e "$d/.git" ] || continue
-  u=$(git -C "$d" remote get-url origin 2>/dev/null) || continue
-  printf "%s %s\n" "$(echo "$u" | sed -E "s#\.git\$##; s#.*[:/]([^/]+/[^/]+)\$#\1#")" "${d%/}"
-done'   # lines: owner/repo  path
-```
-
-Look up `<owner>/<repo>`, taking the owner from the current repo when the
-reference leaves it out. One remote can have several clones (forks,
-worktree-style copies, submodules): check each, and report if they disagree.
+The task list resolves refs by these names. It names each git checkout by its
+remote, and takes the owner from the referring repo when a ref leaves it out.
+So the clones of one remote share one name, such as worktree-style copies of
+a repo. A fork has a remote of its own, and so a name of its own.
 
 **Progress over a period**, per repo with a `.tasks/` (either now or in the
 past):
 
 ```sh
-bash -c 'for r in ~/src/{*,*/*,*/*/*}/; do [ -e "$r/.git" ] || continue
+find "$ROOT" -name .git -prune -print | while IFS= read -r g; do r=${g%/.git}
   n=$(git -C "$r" log --since="1 week ago" --diff-filter=D --format= --name-only -- ".tasks/*-*" 2>/dev/null | grep -c .)
-  [ "$n" -gt 0 ] && echo "${r#$HOME/src/} $n"; done'
+  [ "$n" -gt 0 ] && echo "${r#"$ROOT"/} $n"; done
 ```

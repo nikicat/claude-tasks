@@ -41,6 +41,6 @@ projects under another VCS, or under none, could not be shown at all.
   refs say `billing#…`.
 - The search walks every non-hidden directory. On the author's workspace that
   is about 13,500 directories, and a scan takes about 1.15 s.
-- The tasks skill still assumes git in places: closed tasks live in git
-  history, a task's owner is the author of the commit that added it, and repos
-  are named by remote. Making the skill VCS-independent is separate work.
+- The tasks skill needs no VCS either. Its core works on the files alone. In a
+  git checkout, git adds history, owners and names from remotes
+  (`skills/tasks/SKILL.md`, "With git").

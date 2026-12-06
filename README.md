@@ -7,10 +7,11 @@ date while you work. There is no database and no service.
 - A project is any directory that holds `.tasks/`, and only projects are
   touched. Each keeps its open tasks in `.tasks/xxxxx-slug.md`, one file per
   task.
-- **Done = deleted** in the commit that resolves the task. Git history is the
-  archive.
-- Cross-repo dependencies are written `other-repo#Tm3xaj` (same owner) or
-  `owner/repo#Tm3xaj`, resolved to whichever local clone has that remote.
+- **Done = deleted** in the change that resolves the task. With git, history
+  is the archive.
+- Dependencies between projects are written `name#Tm3xaj`. A project's name
+  is its directory's name. A git checkout is named by its remote instead:
+  `other-repo#Tm3xaj` for the same owner, or `owner/repo#Tm3xaj`.
 
 The file format and the manual workflow are in
 [`skills/tasks/README.template.md`](skills/tasks/README.template.md), which is
@@ -18,16 +19,18 @@ copied into each project as `.tasks/README.md`.
 
 ## What the plugin does
 
-- **Session start, resume, after compaction:** a hook lists the open tasks of
-  the project, so Claude knows the context without being told. The hook picks
-  the nearest project, starting from the session's directory and going up.
+- **Every session start, compaction included:** a hook lists the open tasks
+  of the project, so Claude knows the context without being told. The hook
+  picks the nearest project, starting from the session's directory and going
+  up.
 - **During work:** Claude proposes promoting ad-hoc work to a task when it
   outgrows the session (unfinished, deferred, scope grew, recurring). It
   keeps the current task's *Decisions / Ruled out / State / Next* up to date
   at checkpoints.
 - **Closing:** the task file is deleted in the fix commit.
-- **Planning:** "plan my week" scans every project under `~/src` and ranks the
-  open tasks by status, due date and dependencies.
+- **Planning:** "plan my week" scans every project in the directory that holds
+  them, such as `~/src`, and ranks the open tasks by status, due date and
+  dependencies.
 
 ## Dashboard
 
@@ -66,8 +69,11 @@ The repo is still its own marketplace too (`nikicat/claude-tasks`, plugin
 To start tracking a project, ask Claude to "set up tasks here", or run
 `mkdir .tasks` yourself and copy the README template into it.
 
-The session hook needs only `jq`. The skill still needs `git`
-([ADR 0004](docs/adr/0004-no-vcs-dependency.md)).
+The session hook needs only a POSIX shell. The skill needs `node`, as the
+dashboard does, because it reads its task list from the dashboard's `list`
+command. Git is optional ([ADR 0004](docs/adr/0004-no-vcs-dependency.md)).
+What git adds is in the "With git" section of
+[`skills/tasks/SKILL.md`](skills/tasks/SKILL.md).
 
 ## License
 

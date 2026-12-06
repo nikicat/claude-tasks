@@ -117,6 +117,10 @@ export const ResolvedTask = z.object({
 });
 export type ResolvedTask = z.infer<typeof ResolvedTask>;
 
+export function byRank(a: ResolvedTask, b: ResolvedTask): number {
+  return a.rank - b.rank;
+}
+
 export const Resolved = ResolvedTask.pick({ deps: true, umbrella: true, problems: true });
 export type Resolved = z.infer<typeof Resolved>;
 
