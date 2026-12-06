@@ -4,6 +4,7 @@ import type { z } from 'zod';
 import { fixtureName } from '../../test/graphs.ts';
 import { ProjectPath } from './paths.ts';
 import { parseTaskFileName, readTask, TaskFileText, type TaskFileName } from './task-file.ts';
+import { TaskFilePath } from './task.ts';
 
 const PROJECT = ProjectPath.parse('api');
 const NAME = fixtureName('7kq2x-fix-login-timeout.md');
@@ -16,11 +17,26 @@ describe('parseTaskFileName', () => {
     expect(parseTaskFileName('0007-upgrade.md')).toMatchObject({ kind: 'task', name: { id: '0007', slug: 'upgrade' } });
   });
 
-  it('tells a bad id from a file that is not a task', () => {
-    expect(parseTaskFileName('ab-c.md')).toEqual({ kind: 'bad-id' });
-    expect(parseTaskFileName('ABCDE-x.md')).toEqual({ kind: 'bad-id' });
+  it('tells a bad task file name from a file that is not a task', () => {
+    expect(parseTaskFileName('ab-c.md')).toEqual({ kind: 'bad-name' });
+    expect(parseTaskFileName('ABCDE-x.md')).toEqual({ kind: 'bad-name' });
+    expect(parseTaskFileName('7kq2x-a\tb.md')).toEqual({ kind: 'bad-name' });
+    expect(parseTaskFileName('7kq2x-a\nb.md')).toEqual({ kind: 'bad-name' });
     expect(parseTaskFileName('README.md')).toEqual({ kind: 'other' });
     expect(parseTaskFileName('7kq2x-x.txt')).toEqual({ kind: 'other' });
+  });
+});
+
+describe('TaskFilePath', () => {
+  it('rejects a path that would split a line of the task list', () => {
+    expect(TaskFilePath.safeParse('.tasks/7kq2x-ab.md').success).toBe(true);
+    expect(TaskFilePath.safeParse('.tasks/7kq2x-a\tb.md').success).toBe(false);
+  });
+
+  it('rejects a path whose file name is not a task file name', () => {
+    expect(TaskFilePath.safeParse('.tasks/README.md').success).toBe(false);
+    expect(TaskFilePath.safeParse('.tasks/ab-c.md').success).toBe(false);
+    expect(TaskFilePath.safeParse('.tasks/7kq2x-sub/dir.md').success).toBe(false);
   });
 });
 

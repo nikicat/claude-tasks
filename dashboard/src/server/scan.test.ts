@@ -19,6 +19,8 @@ describe('scan', () => {
       { at: '.hidden/e' },
       { at: 'node_modules/f' },
     ]);
+    // Not valid project paths, so the fixture cannot make them.
+    for (const dir of ['tab\there/.tasks', 'line\nbreak/g/.tasks']) mkdirSync(join(f.root, dir), { recursive: true });
     mkdirSync(join(f.root, 'odd'));
     writeFileSync(join(f.root, 'odd/.tasks'), 'a file, not a directory');
     const snapshot = await scan(f.root);
@@ -75,6 +77,7 @@ describe('scan', () => {
           'q8rmd-two.md': TASK,
           'notes.md': 'not a task',
           'ab-c.md': TASK,
+          'ccccc-tab\there.md': TASK,
           'zzzzz-locked.md': TASK,
         },
       },
@@ -89,6 +92,7 @@ describe('scan', () => {
     ]);
     expect(snapshot.projects[0]!.problems).toMatchObject([
       { kind: 'bad-task-file', file: '.tasks/ab-c.md' },
+      { kind: 'bad-task-file', file: '.tasks/ccccc-tab\there.md' },
       { kind: 'unreadable-task-file', file: '.tasks/zzzzz-locked.md' },
     ]);
   });

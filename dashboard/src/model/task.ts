@@ -3,7 +3,7 @@
 
 import { z } from 'zod';
 
-import { ProjectPath } from './paths.ts';
+import { FITS_ONE_CELL, ProjectPath } from './paths.ts';
 import { Ref, TaskId } from './refs.ts';
 
 export const TASKS_DIR = '.tasks';
@@ -11,7 +11,9 @@ export const TASKS_DIR = '.tasks';
 // A path under a project's tasks directory, relative to the project.
 export const TasksEntry = z.templateLiteral([TASKS_DIR, '/', z.string()]);
 export type TasksEntry = z.infer<typeof TasksEntry>;
-export const TaskFilePath = z.templateLiteral([TASKS_DIR, '/', z.string(), '.md']);
+export const Slug = z.string().regex(/^[^/]+$/).brand<'Slug'>();
+export type Slug = z.infer<typeof Slug>;
+export const TaskFilePath = z.templateLiteral([TASKS_DIR, '/', TaskId, '-', Slug, '.md']).check(FITS_ONE_CELL);
 export type TaskFilePath = z.infer<typeof TaskFilePath>;
 
 export const Tag = z.string().min(1).brand<'Tag'>();

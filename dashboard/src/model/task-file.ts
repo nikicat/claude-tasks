@@ -16,6 +16,7 @@ import {
   Markdown,
   parseStatus,
   PlainText,
+  Slug,
   Tag,
   Task,
   TASKS_DIR,
@@ -28,9 +29,6 @@ import {
 // A task as the reader assembles it, before the `Task` schema checks and brands it.
 type TaskInput = z.input<typeof Task>;
 
-export const Slug = z.string().min(1).brand<'Slug'>();
-export type Slug = z.infer<typeof Slug>;
-
 export function tasksEntry(name: string): TasksEntry {
   return TasksEntry.parse(`${TASKS_DIR}/${name}`);
 }
@@ -42,16 +40,16 @@ export interface TaskFileName {
 }
 
 // A file is a task when its name has the form `*-*.md`, so `README.md` is not one
-// (skills/tasks/SKILL.md, "Layout").
-export type TaskFileNameParse = { kind: 'task'; name: TaskFileName } | { kind: 'bad-id' } | { kind: 'other' };
+// (skills/tasks/SKILL.md, "Layout"). A name of that form can still be bad, as
+// docs/design/dashboard/data.md, "Input", says.
+export type TaskFileNameParse = { kind: 'task'; name: TaskFileName } | { kind: 'bad-name' } | { kind: 'other' };
 
 export function parseTaskFileName(name: string): TaskFileNameParse {
-  const groups = /^(?<id>[^-]+)-(?<slug>.+)\.md$/.exec(name)?.groups;
+  const groups = /^(?<id>[^-]+)-(?<slug>.+)\.md$/s.exec(name)?.groups;
   if (!groups) return { kind: 'other' };
-  const id = TaskId.safeParse(groups.id);
-  if (!id.success) return { kind: 'bad-id' };
-  const slug = Slug.parse(groups.slug);
-  return { kind: 'task', name: { id: id.data, slug, file: TaskFilePath.parse(`${TASKS_DIR}/${id.data}-${slug}.md`) } };
+  const file = TaskFilePath.safeParse(tasksEntry(name));
+  if (!file.success) return { kind: 'bad-name' };
+  return { kind: 'task', name: { id: TaskId.parse(groups.id), slug: Slug.parse(groups.slug), file: file.data } };
 }
 
 // The whole text of a task file, front matter included.

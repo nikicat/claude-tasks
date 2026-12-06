@@ -6,7 +6,7 @@ import { idText, refText } from '../model/refs.ts';
 import { byRank, openTargets, unresolvedRefs, type ResolvedTask, type TaskGraph, type TaskLocator } from '../model/task-graph.ts';
 
 function listEntry({ project, file }: TaskLocator): string {
-  return join(project, file).replaceAll(/[% \t]/g, encodeURIComponent);
+  return join(project, file).replaceAll(/[% ]/g, encodeURIComponent);
 }
 
 interface Column {

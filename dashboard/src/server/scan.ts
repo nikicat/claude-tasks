@@ -4,7 +4,7 @@
 import { glob, readdir } from 'node:fs/promises';
 import { relative } from 'node:path';
 
-import type { AbsolutePath, ProjectPath } from '../model/paths.ts';
+import { fitsOneCell, type AbsolutePath, type ProjectPath } from '../model/paths.ts';
 import { projectKey } from '../model/project-name.ts';
 import { compareProjects, type Project, type ProjectProblem } from '../model/project.ts';
 import type { Snapshot } from '../model/snapshot.ts';
@@ -51,11 +51,15 @@ interface FoundProject {
   absolute: AbsolutePath;
 }
 
-// `**` does not enter hidden directories. Dependencies installed in
-// `node_modules` can carry their own `.tasks/`; they are not the user's projects.
+// Checks whether the project search skips a directory (docs/design/dashboard/fr-dp.md, DP1.1).
+// `**` does not enter hidden directories, so this check need not cover them.
+function isSkippedDir(name: string): boolean {
+  return name === 'node_modules' || !fitsOneCell(name);
+}
+
 async function findProjects(root: AbsolutePath): Promise<FoundProject[]> {
   const entries = await Array.fromAsync(
-    glob(`**/${TASKS_DIR}`, { cwd: root, withFileTypes: true, exclude: (entry) => entry.name === 'node_modules' }),
+    glob(`**/${TASKS_DIR}`, { cwd: root, withFileTypes: true, exclude: (entry) => isSkippedDir(entry.name) }),
   );
   return entries
     .filter((entry) => entry.isDirectory())
@@ -99,7 +103,7 @@ class TasksDir {
     const parsed = parseTaskFileName(name);
     if (parsed.kind === 'other') return parsed;
     const file = tasksEntry(name);
-    if (parsed.kind === 'bad-id') return { kind: 'problem', problem: { kind: 'bad-task-file', file } };
+    if (parsed.kind === 'bad-name') return { kind: 'problem', problem: { kind: 'bad-task-file', file } };
     const task = await this.#cache
       .read(absolutePath(this.#path, name), (text) => readTask(this.#project, parsed.name, TaskFileText.parse(text)))
       .catch((error: Error) => error);

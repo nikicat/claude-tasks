@@ -208,8 +208,11 @@ node dashboard/dist/server.mjs projects [DIR]     # the path and name of each pr
 
 The tasks skill reads `list` and `projects`. Their lines are plain text, so
 that the skill needs no JSON tool such as `jq`. The skill reads their columns
-by position, and `server/skill-columns.test.ts` checks its commands against
-the headers.
+by position. `server/skill-columns.test.ts` checks the skill's commands
+against the headers. It also checks that the skill decodes the paths as `list`
+encodes them. The scan skips the directories whose names would split a line,
+and reports such task files as problems (fr-dp.md, DP1.1, and data.md,
+"Input"). So `list` and `projects` print one line per task or project.
 
 The plugin gets a `/tasks:dashboard [dir]` slash command, and the skill a
 "Dashboard" operation that points to it. It starts the server in the

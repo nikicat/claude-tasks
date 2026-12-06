@@ -6013,8 +6013,13 @@ var Digraph = class {
 };
 // src/model/paths.ts
 var AbsolutePath = string$2().startsWith("/").brand();
-var ProjectPath = string$2().min(1).refine((p) => !p.startsWith("/"), "must be relative").brand();
+var FITS_ONE_CELL = refine(fitsOneCell, "must not hold a tab or a line break");
+var ProjectPath = string$2().min(1).refine((p) => !p.startsWith("/"), "must be relative").check(FITS_ONE_CELL).brand();
 ProjectPath.parse(".");
+/** Checks whether a name fits one cell of the `list` and `projects` text (docs/design/dashboard/fr-dp.md, DP1.1). */
+function fitsOneCell(name) {
+	return !/[\t\n\r]/.test(name);
+}
 // src/model/project-name.ts
 var NAME_PATTERN = String.raw`[A-Za-z0-9_.-]+`;
 var Namespace = string$2().regex(new RegExp(`^${NAME_PATTERN}$`)).brand();
@@ -6120,12 +6125,15 @@ var TasksEntry = templateLiteral([
 	"/",
 	string$2()
 ]);
+var Slug = string$2().regex(/^[^/]+$/).brand();
 var TaskFilePath = templateLiteral([
 	TASKS_DIR,
 	"/",
-	string$2(),
+	TaskId,
+	"-",
+	Slug,
 	".md"
-]);
+]).check(FITS_ONE_CELL);
 var Tag = string$2().min(1).brand();
 var Markdown = string$2().brand();
 var PlainText = string$2().brand();
@@ -25521,22 +25529,20 @@ var import_dist = (/* @__PURE__ */ __commonJSMin(((exports) => {
 	exports.visit = visit.visit;
 	exports.visitAsync = visit.visitAsync;
 })))();
-var Slug = string$2().min(1).brand();
 function tasksEntry(name) {
 	return TasksEntry.parse(`${TASKS_DIR}/${name}`);
 }
 function parseTaskFileName(name) {
-	const groups = /^(?<id>[^-]+)-(?<slug>.+)\.md$/.exec(name)?.groups;
+	const groups = /^(?<id>[^-]+)-(?<slug>.+)\.md$/s.exec(name)?.groups;
 	if (!groups) return { kind: "other" };
-	const id = TaskId.safeParse(groups.id);
-	if (!id.success) return { kind: "bad-id" };
-	const slug = Slug.parse(groups.slug);
+	const file = TaskFilePath.safeParse(tasksEntry(name));
+	if (!file.success) return { kind: "bad-name" };
 	return {
 		kind: "task",
 		name: {
-			id: id.data,
-			slug,
-			file: TaskFilePath.parse(`${TASKS_DIR}/${id.data}-${slug}.md`)
+			id: TaskId.parse(groups.id),
+			slug: Slug.parse(groups.slug),
+			file: file.data
 		}
 	};
 }
@@ -25930,11 +25936,14 @@ var Scanner = class {
 		};
 	}
 };
+function isSkippedDir(name) {
+	return name === "node_modules" || !fitsOneCell(name);
+}
 async function findProjects(root) {
 	return (await Array.fromAsync(glob(`**/${TASKS_DIR}`, {
 		cwd: root,
 		withFileTypes: true,
-		exclude: (entry) => entry.name === "node_modules"
+		exclude: (entry) => isSkippedDir(entry.name)
 	}))).filter((entry) => entry.isDirectory()).map((entry) => ({
 		path: projectPath(relative(root, entry.parentPath)),
 		absolute: absolutePath(entry.parentPath)
@@ -25962,7 +25971,7 @@ var TasksDir = class {
 		const parsed = parseTaskFileName(name);
 		if (parsed.kind === "other") return parsed;
 		const file = tasksEntry(name);
-		if (parsed.kind === "bad-id") return {
+		if (parsed.kind === "bad-name") return {
 			kind: "problem",
 			problem: {
 				kind: "bad-task-file",
@@ -25986,7 +25995,7 @@ var TasksDir = class {
 };
 // src/server/task-list.ts
 function listEntry({ project, file }) {
-	return join(project, file).replaceAll(/[% \t]/g, encodeURIComponent);
+	return join(project, file).replaceAll(/[% ]/g, encodeURIComponent);
 }
 /**
 * Returns a header line, then one tab-separated line per task, in rank order.

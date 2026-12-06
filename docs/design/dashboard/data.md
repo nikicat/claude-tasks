@@ -6,8 +6,9 @@ The task files are those of the skill (`skills/tasks/SKILL.md`):
 `<project>/.tasks/<id>-<slug>.md`, for each project (README.md, "Decisions so far"). Ids are 5 characters from `0-9a-z`, or legacy
 4 digits. New ids avoid `i l o u`, but older ids may contain them, so readers
 accept all of `0-9a-z`. A file in `.tasks/` is a task when its name has the form
-`*-*.md`. A file of that form whose prefix is not an id is reported as a
-`bad-task-file` problem. The front matter is YAML, parsed by the `yaml` library
+`*-*.md`. A file of that form is reported as a `bad-task-file` problem when
+its prefix is not an id, or when its name holds a tab or a line break (fr-dp.md,
+DP1.1). The front matter is YAML, parsed by the `yaml` library
 and checked against this shape (pv.md):
 
 ```yaml

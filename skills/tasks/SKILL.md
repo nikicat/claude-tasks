@@ -265,16 +265,17 @@ that unblock the most come first. The columns are:
 
 The `file` column, and each entry of a column that lists tasks, is the path
 of a task file under the root, such as `work/api/.tasks/7kq2x-fix-login.md`.
-Entries are separated by spaces. In each path, `%`, space and tab are written
-as `%25`, `%20` and `%09`. Such a
-path is not a ref: to put the task in `deps`, write a ref as "Referring to
-tasks" says. The list leaves out due dates. This prints the tasks that have
-one:
+Entries are separated by spaces. In each path, `%` and space are written as
+`%25` and `%20`. Such a path is not a ref. To put the task in `deps`, write a
+ref as "Referring to tasks" says. The list leaves out a task when the name of
+its file, or of a directory above it, holds a tab or a line break, because the
+name would split the task's line. The list also leaves out due dates. This
+prints the tasks that have one:
 
 ```sh
 (cd "$ROOT" && node "${CLAUDE_PLUGIN_ROOT}/dashboard/dist/server.mjs" list . \
   | cut -f7 | tail -n +2 \
-  | awk '{ gsub(/%20/, " "); gsub(/%09/, "\t"); gsub(/%25/, "%"); print }' \
+  | awk '{ gsub(/%20/, " "); gsub(/%25/, "%"); print }' \
   | tr '\n' '\0' | xargs -0 grep -H '^due:')
 ```
 
@@ -283,8 +284,7 @@ tasks by project and then rank them:
 
 1. `doing`, since it is already in flight.
 2. Overdue, or due within the planning window.
-3. Ready. Prefer the tasks that other tasks wait on, because finishing them
-   unblocks the most.
+3. Ready, in the order the list gives.
 4. Blocked, listed with what each one waits on.
 
 Propose an order that fits the window and ask the user to adjust it. The plan
