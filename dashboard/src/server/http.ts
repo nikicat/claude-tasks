@@ -18,8 +18,17 @@ import type { Scanner } from './scan.ts';
 
 const HOST = '127.0.0.1';
 
-// The built web app.
-export const WEB_DIR = absolutePath(fileURLToPath(new URL('../../dist/web', import.meta.url)));
+declare global {
+  interface ImportMetaEnv {
+    readonly WEB_DIR?: string;
+  }
+}
+
+// The built web app. The bundle dist/server.mjs finds it beside itself, as
+// vite.server.config.ts sets. Run from the sources, the server finds it in dist/.
+export const WEB_DIR = absolutePath(
+  fileURLToPath(new URL(import.meta.env?.WEB_DIR ?? '../../dist/web', import.meta.url)),
+);
 
 const CONTENT_TYPES = {
   '.html': 'text/html; charset=utf-8',

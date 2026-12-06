@@ -7,7 +7,7 @@
   },
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "vite build && vite build -c vite.server.config.ts",
     "serve": "node src/server/main.ts",
     "json": "node src/server/main.ts json",
     "test": "vitest run",

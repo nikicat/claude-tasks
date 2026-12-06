@@ -219,6 +219,11 @@ results by project and then rank them:
 Propose an order that fits the window and ask the user to adjust it. The plan
 isn't stored anywhere: it is derived from the files each time.
 
+**Dashboard.** When the user wants to see the tasks rather than read a list,
+or to browse their dependency chains, point them to `/tasks:dashboard [dir]`.
+Refs resolve only between the projects under `dir`, so for cross-project deps
+run it on `~/src`.
+
 ## Setup in a new project
 
 Only when the user asks for it: `mkdir .tasks`, then copy `README.template.md`

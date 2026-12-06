@@ -5,8 +5,6 @@ deps: [Tp5x8v]
 ---
 # Dashboard: auto-update when task files change
 
-part of Txxr87
-
 ## Goal
 The open dashboard follows the task files without a reload or a Rescan.
 When a task file is added, removed or edited under the scan root, the board

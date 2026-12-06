@@ -10,8 +10,8 @@ import { Api, orIfMissing, PortText, startServer, StaticFiles, WEB_DIR, type Por
 import { absolutePath } from './paths.ts';
 import { scan, Scanner } from './scan.ts';
 
-const USAGE = `usage: node dashboard/src/server/main.ts [--port N] [DIR]   serve the dashboard for DIR, default the current directory
-       node dashboard/src/server/main.ts json [DIR]         print the resolved task graph of DIR`;
+const USAGE = `usage: node dashboard/dist/server.mjs [--port N] [DIR]   serve the dashboard for DIR, default the current directory
+       node dashboard/dist/server.mjs json [DIR]         print the resolved task graph of DIR`;
 
 type Command =
   | { kind: 'serve'; root: AbsolutePath; port: Port }

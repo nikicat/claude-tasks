@@ -175,8 +175,8 @@ that rebuild `dist/`.
 - Users get the prebuilt `dashboard/dist/`, which is committed (C5). They
   need only `node` ≥ 26, with no `npm install`: `server.mjs` has its
   libraries bundled in.
-- Contributors run `npm ci && npm run build` in `dashboard/` before a
-  release.
+- Contributors commit the rebuilt `dist/` with the sources. The steps
+  are in the README's Dashboard section.
 - CI rebuilds and fails if `dist/` differs from the committed copy.
 
 ## Server (security)

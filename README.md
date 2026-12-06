@@ -29,6 +29,28 @@ copied into each project as `.tasks/README.md`.
 - **Planning:** "plan my week" scans every project under `~/src` and ranks the
   open tasks by status, due date and dependencies.
 
+## Dashboard
+
+`/tasks:dashboard [dir]` starts a read-only dashboard of every project under
+`dir` (default: the session's directory), and prints its URL. The server
+listens on `127.0.0.1`. The dashboard has a List view in planning rank and a
+Strata view of the dependency chains. Selecting a task shows it in the task
+pane, beside the view, and the pane can be maximized into the Task view. The
+server runs until the session ends, or until you stop it in Claude Code's
+`/tasks` list of background tasks. A ref to another project resolves only when
+both projects are under `dir`. To see every cross-project ref resolved, run it
+on a directory that holds all your projects, such as `~/src`.
+
+The dashboard needs `node` 26 or newer, and nothing else. The plugin ships it
+already built, in `dashboard/dist/`. Outside Claude Code, run
+`node dashboard/dist/server.mjs [--port N] [DIR]`, or
+`node dashboard/dist/server.mjs json [DIR]` for the resolved task graph as
+JSON. The design is in [`docs/design/dashboard/`](docs/design/dashboard/).
+
+To work on the dashboard, run `npm ci` in `dashboard/`, then `npm run dev`.
+Before committing, run `npm run build` and commit `dashboard/dist/` with the
+sources. CI fails when `dist/` differs from what the sources build.
+
 ## Install
 
 ```sh
