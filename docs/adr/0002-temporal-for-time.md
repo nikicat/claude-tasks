@@ -18,14 +18,9 @@ as a global, and `fs.Stats` gives file times as `Temporal.Instant`
 - A point in time is a `Temporal.Instant`. A span of time is a
   `Temporal.Duration`. A calendar date, should one appear, is a
   `Temporal.PlainDate`.
-- `Date`, epoch numbers and ISO strings are not used in the model. File times
-  come from `Stats.mtimeInstant`, the current time from
-  `Temporal.Now.instant()`, and comparisons go through `Temporal.Instant.compare`.
-- On the wire, an instant is its ISO 8601 string, which is what
-  `Instant.prototype.toJSON` writes. The receiving edge parses it back with
-  `Temporal.Instant.from` (ADR 0001).
-- Times are shown to the user in their own time zone, through
-  `toZonedDateTimeISO(Temporal.Now.timeZoneId())` and `toLocaleString`.
+- `Date`, epoch numbers and ISO strings are not used in the model.
+- On the wire, an instant is an ISO 8601 string (ADR 0003).
+- Times are shown to the user in their own time zone.
 
 ## Consequences
 

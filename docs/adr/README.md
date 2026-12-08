@@ -3,7 +3,9 @@
 Decisions that apply across the project. Each record states its context, the
 decision and its consequences. Code cites a record by number, for example
 "(ADR 0001)". A record is not edited after it is accepted: a later record
-supersedes it.
+supersedes it. There is one exception. An accepted record may be edited to fix
+a false statement, or to replace text that restates another record or doc
+with a pointer to it. Its decision never changes.
 
 | ADR | Decision | Status |
 |---|---|---|

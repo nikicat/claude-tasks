@@ -12,7 +12,8 @@ export function NoMatch() {
     return (
       <div data-part="empty-state">
         <p>
-          No directory in or under <code>{board.graph.root}</code> has a <code>.tasks/</code> directory.
+          No project was found in <code>{board.graph.root}</code>. The search goes only to a set depth, and{' '}
+          <code>--depth</code> sets it.
         </p>
         <p>To track tasks in a project, ask Claude to “set up tasks here”, or create <code>.tasks/</code> in it.</p>
       </div>

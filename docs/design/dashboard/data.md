@@ -2,81 +2,62 @@
 
 ## Input
 
-The task files are those of the skill (`skills/tasks/SKILL.md`):
-`<project>/.tasks/<id>-<slug>.md`, for each project (README.md, "Decisions so far"). Ids are 5 characters from `0-9a-z`, or legacy
-4 digits. New ids avoid `i l o u`, but older ids may contain them, so readers
-accept all of `0-9a-z`. A file in `.tasks/` is a task when its name has the form
-`*-*.md`. A file of that form is reported as a `bad-task-file` problem when
-its prefix is not an id, or when its name holds a tab or a line break (fr-dp.md,
-DP1.1). The front matter is YAML, parsed by the `yaml` library
-and checked against this shape (pv.md):
+The task files are the skill's (`skills/tasks/SKILL.md`, "Layout"; C6), in
+each project's `.tasks/`. Ids drawn before the skill excluded `i l o u`
+(SKILL.md, "New") still exist, so readers accept 5 characters from all of
+`0-9a-z`, or legacy 4 digits. A file named as a task file (SKILL.md, "Layout")
+is reported as a `bad-task-file` problem when its prefix is not an id, or when
+its name holds a tab or a line break (ADR 0004). The front matter is
+YAML, parsed and checked (pv.md, DP1). SKILL.md, "Layout" lists its keys. Each
+key is optional, and the reader reads them as follows:
 
-```yaml
-status: todo | doing               # optional; `blocked` reads as todo (ADR 0005); anything else is kept as written
-deps: [Tc9wdr, billing#Tm3xaj]      # optional list of refs
-tags: [backend]                     # optional list
-due: 2026-11-07                     # ignored (C7)
-```
+- `status`: `blocked` reads as todo (ADR 0005). Anything else is kept as
+  written.
+- `deps`: a list of refs.
+- `tags`: a list.
+- `due`: ignored (C7).
 
-Every value says what it is, so the snapshot carries no separate warning for
-it. An unknown status is `{kind: "unknown", asWritten}`. A key the format does
-not define is kept in `extra`. A problem is reported only for what has no place
-in the task: invalid YAML or a wrong shape (`bad-front-matter`, after which the
-task keeps its title and body but no front-matter values), a dep that is not a
-ref (`bad-ref`), no front matter, and no title.
+A front-matter value the reader cannot use keeps a state of its own instead of
+raising a problem. An unknown status is kept as written, and a key the format
+does not define is kept in `extra` (ADR 0001). A problem is reported for
+invalid YAML or a wrong shape (`bad-front-matter`), for a dep that is not a ref
+(`bad-ref`), for a file without front matter (`no-front-matter`) and for a task
+without a title (`no-title`). A task with `bad-front-matter` keeps its title
+and body but no front-matter values.
 
 - **Title:** the first level-1 heading, as plain text. A task without one is
   titled by its slug with dashes as spaces, so that it still has a name in
   every list.
-- **Sections:** the level-2 headings `Goal`, `Decisions`, `Ruled out`, `State`
-  and `Next`. A section runs to the next heading of level 1 or 2. Other
-  headings stay in the body as written.
-- **Umbrella membership:** `part of <ref>` in prose, in any of the ref forms
+- **Sections:** the level-2 headings that SKILL.md, "Layout" names, matched
+  without regard to case. A section runs to the next heading of level 1 or 2.
+  The body keeps every heading.
+- **Umbrella membership:** `part of <ref>` in prose, as the skill writes it
+  (`skills/tasks/SKILL.md`, "One task, one step"), in any of the ref forms
   below. Code spans, code blocks and link text are not prose.
 
 ## Snapshot (server → client)
 
-The server parses refs and statuses but resolves and derives nothing (rule
-R4). The schemas are in `dashboard/src/model/` (`snapshot.ts`, `project.ts`,
-`task.ts`). The server writes `Snapshot.encode(snapshot)` and the browser reads
-`Snapshot.decode(json)`, so both edges check the same schema (ADR 0003).
+The server parses refs and statuses but resolves and derives nothing
+(fr-dp.md, R4). The schemas are in `dashboard/src/model/` (`snapshot.ts`,
+`project.ts`, `task.ts`). Both edges check the snapshot against one schema
+(ADR 0003).
 
-```jsonc
-{
-  "scannedAt": "2026-12-02T10:00:00.123456789Z",   // a Temporal.Instant (ADR 0002)
-  "root": "/home/u/src",               // the cwd or the directory passed in
-  "projects": [{                      // one per project
-    "path": "acme/api",                // relative to root; "." for the root itself
-    "name": {"kind": "qualified", "namespace": "acme", "name": "api"},   // or {"kind": "bare", "name": "scratch"}
-    "key": "acme/api",                 // the name as refs write it ("Resolution"); "scratch" for a bare name
-    "problems": []                     // bad-task-file, unreadable-task-file
-  }],
-  "tasks": [{
-    "project": "acme/api",             // the path of the project that holds the file
-    "id": "7kq2x",
-    "file": ".tasks/7kq2x-fix-login-timeout.md",
-    "title": "Fix login timeout",
-    "status": {"kind": "set", "status": "doing"},   // or unknown (asWritten) or missing
-    "deps": [{"kind": "local", "id": "g3hd1"},
-             {"kind": "qualified", "namespace": "vendor", "project": "sdk", "id": "c2m7p"}],
-    "tags": ["backend"],
-    "partOf": [{"kind": "qualified", "namespace": "nb", "project": "tasks", "id": "h4tzb"}],
-    "sections": {"goal": "…", "decisions": "…", "ruledOut": "…", "state": "…", "next": "…"},
-    "body": "…",                       // Markdown after the front matter
-    "extra": {},
-    "problems": []                     // no-front-matter, bad-front-matter, bad-ref, no-title
-  }]
-}
-```
+The schemas own the shape of the snapshot. Two facts they cannot say:
 
-Projects are found and named as README.md, "Decisions so far" says. Today the
-git adapter gives a git checkout a qualified name from its origin remote (the
-remote's owner as the namespace), so a
-clone and its worktrees share a name while staying separate projects. A task
-that exists in both appears twice, once per project. The user chooses which
-projects are visible (ui.md, "Visibility").
+- A project's `path` is relative to the scan root, and the root itself is `.`.
+- A project's `key` is its name as refs write it, such as `acme/api`, or
+  `scratch` for a bare name. Refs name a project by its key ("Resolution").
+
+Projects are found and named as ADR 0004 and ADR 0006 say. A clone and its
+worktrees can share a name and still be separate projects. A task that exists
+in both appears twice, once per project. The user chooses which projects are
+visible (ui.md, "Visibility").
 
 ## Ref grammar (DP2.1)
+
+The skill writes refs, and says why the id has a `T` prefix
+(`skills/tasks/SKILL.md`, "Referring to tasks"). The dashboard reads this
+grammar:
 
 ```
 ref      = [ [ namespace "/" ] name "#" ] "T" id
@@ -99,22 +80,22 @@ A row shows each ref as read from the project of its group or lane. A task in
 that project shows its short id (`T7kq2x`). A task in another project shows the
 shortest form that resolves to it from there. A group of several projects
 (Group by Umbrella over several projects, or the Cycle lane) has no single
-project to read refs from, so each ref in it names its project in full. When another project
-has the same key as the target's project, the ref alone could mean either. The
-row then also shows the target's project path, as a separate part (`ref-path`,
-ui.md, "Customizing the look").
+project to read refs from, so each ref in it names its project in full. When
+another project has the same key as the target's project, the ref alone could
+mean either. The row then also shows the target's project path, as a separate
+part (`ref-path`, ui.md, "Customizing the look").
 
 ## Resolution (DP2.2–2.4)
 
 A ref names a project by its key, and several projects can share one. A ref
-resolves **in the referring project first**: when the referring project has
-the key the ref names (always true for `T7kq2x`), the target is that
-project's task. Otherwise the ref resolves to **every project**
-with that key. Each copy is its own target, listed with its project path.
-When a ref has several targets, a link to it and a search for it open the
-first target in rank order ("Derived attributes").
-Resolution ignores visibility (rule R1). How the pane shows a copy in a hidden
-project is in ui.md, "Visibility".
+resolves **in the referring project first**. The projects a ref resolves in
+are the referring project when it has the key the ref names (always true for
+`T7kq2x`), and otherwise **every project** with that key. The ref's targets
+are the tasks with its id in those projects. Each copy is its own target,
+listed with its project path. When a ref has several targets, a link
+to it and a search for it open the first target in rank order ("Derived
+attributes"). Resolution ignores visibility (fr-dp.md, R1). How the pane
+shows a copy in a hidden project is in ui.md, "Visibility".
 
 The dependency graph spans all projects. Each copy of a task is a task of its
 own, with deps from its own file. So each copy has its own dependents,
@@ -122,9 +103,9 @@ stratum, planning status and related set.
 
 | Dep state | Condition |
 |---|---|
-| `open` | A project the ref resolves to has a task with that id |
-| `missing` | A project with the target key exists, but none the ref resolves to has such a task (closed, or a typo; without history these can't be told apart) |
-| `no-project` | No scanned project has that key (it is outside the scan root, or has no `.tasks/`) |
+| `open` | A project the ref resolves in has a task with that id |
+| `missing` | The ref resolves in a project, but no project it resolves in has a task with that id (closed, or a typo; without history these can't be told apart) |
+| `no-project` | No scanned project has that key (it is outside the scan root, deeper than the search depth (ADR 0006), or has no `.tasks/`) |
 
 - **Edges:** an edge *A → B* ("B waits on A") exists for each `open` dep A of
   B. Only open edges feed dependents, stratum, planning status and related.
@@ -142,13 +123,10 @@ stratum, planning status and related set.
 ## Derived attributes (DP3)
 
 All are computed over **all** scanned tasks, never over the filtered set
-(rule R1).
+(fr-dp.md, R1).
 
 - **planning** is the task's planning status: `doing`, `ready`, `blocked`
-  or `other`. A `todo` task is `ready` when it has no `open` deps, and
-  `blocked` otherwise. Blocked is never read from the file (ADR 0005). A
-  `missing` dep counts as cleared (README decision). `other` is a missing or
-  unknown status.
+  or `other`, as ADR 0005 defines it.
 - **stratum** places a task in dependency order. A task with no open deps is
   `{kind: "placed", level: 0}`. Any other task is placed one level above the
   highest of its open deps. A task on a dependency cycle, or waiting on one,

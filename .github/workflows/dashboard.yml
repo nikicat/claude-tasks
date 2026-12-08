@@ -1,5 +1,5 @@
 # The dashboard's checks, and the check that the committed dist/ is what the
-# sources build (docs/design/dashboard/pv.md, "Build and distribution").
+# sources build (docs/design/dashboard/README.md, C5).
 name: dashboard
 
 on:

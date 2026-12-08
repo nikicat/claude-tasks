@@ -24,11 +24,7 @@ Start the task dashboard (read-only, on 127.0.0.1) and give the user its URL.
    the user. The dashboard needs `node` 26 or newer, so an older `node` is one
    possible cause.
 
-The server keeps running until the session ends, or until the user stops it
-in Claude Code's `/tasks` list of background tasks. It shows every project
-under the directory, at most 3 levels below it unless `--depth` or
-`CLAUDE_TASKS_DEPTH` says otherwise (ADR 0006). A dep on a project that the
-dashboard does not show stays unresolved. If the project is outside the
-directory, tell the user to pass a parent directory that holds both projects.
-If it is more than the search depth below the directory, tell them to pass a
-larger `--depth`.
+A dep on a project that the dashboard does not show stays unresolved. When the
+project is outside the directory, tell the user to pass a parent directory
+that holds both projects. When the project is more than the search depth below
+the directory, tell them to pass a larger `--depth`.

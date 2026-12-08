@@ -16,21 +16,15 @@ kinds of gap, and a review found them value by value.
 
 Every value with a domain meaning has a type that names it:
 
-- **Identifiers and formats** are branded: `ProjectKey`, `TaskId`,
-  `Namespace`, `Tag`, `Markdown`, `PlainText`, `ProjectPath`. The brands come
-  from zod schemas (ADR 0003).
-- **Values with a fixed shape** use template literal types, such as
-  `` `.tasks/${string}.md` ``.
-- **States** are discriminated unions, so an impossible combination cannot be
-  written: `StatusField` is `set`, `unknown` (with the text as written) or
-  `missing`. A project name is `qualified` (with a namespace) or `bare`. A problem is a
-  union of kinds, each with its own fields.
+- **Identifiers and formats** are branded, such as `TaskId` and `Markdown`
+  (ADR 0003).
+- **Values with a fixed shape** use template literal types.
+- **States** are discriminated unions, such as `StatusField`, so an
+  impossible combination cannot be written.
 - **Times** are Temporal values (ADR 0002).
 
-A branded value is made only by its schema (ADR 0003), so no code casts to a
-brand. Raw input is parsed into its domain type
-in the first function that touches it: a file's text, a config value, a CLI
-argument, a glob result.
+Raw input is parsed into its domain type in the first function that touches
+it.
 
 A primitive stays a primitive only when it has no domain meaning beyond being
 text:

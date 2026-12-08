@@ -1,12 +1,14 @@
 // The tasks skill reads the columns of `list` and `projects` by position, and
 // decodes the paths that `list` encodes (docs/design/dashboard/pv.md, "CLI and
-// plugin integration").
+// plugin integration"). It also writes the refs that the dashboard parses
+// (docs/design/dashboard/data.md, "Ref grammar").
 
 import { readFileSync } from 'node:fs';
 
 import { describe, expect, it } from 'vitest';
 
 import { graph, task } from '../../test/graphs.ts';
+import { RefText } from '../model/refs.ts';
 import { projectListText, taskListText } from './task-list.ts';
 
 const SKILL = readFileSync(new URL('../../../skills/tasks/SKILL.md', import.meta.url), 'utf8');
@@ -28,6 +30,13 @@ describe('the tasks skill', () => {
     expect(SKILL).toContain(
       `$${field('name', PROJECT_COLUMNS)} == "acme/billing" { print $${field('path', PROJECT_COLUMNS)}; exit }`,
     );
+    expect(SKILL).toContain(`projects "$ROOT" | tail -n +2 | cut -f${field('path', PROJECT_COLUMNS)} `);
+  });
+
+  it('writes refs in each form the dashboard reads', () => {
+    const examples = [...SKILL.matchAll(/^- [^`\n]+: `([^`]+)`\./gm)].map(([, ref = '']) => ref);
+    const kinds = examples.map((ref) => RefText.parse(ref).kind);
+    expect(new Set(kinds)).toEqual(new Set(['local', 'sameNamespace', 'qualified']));
   });
 
   it('decodes the paths as list encodes them', () => {

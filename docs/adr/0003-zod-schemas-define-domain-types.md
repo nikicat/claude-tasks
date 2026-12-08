@@ -24,21 +24,13 @@ The task file's front matter already used a zod schema.
   interfaces for domain data and no casts to branded types. A branded value
   exists only after its schema has accepted it.
 - Composite types are schemas built from their parts: `Task`, `Project` and
-  `Snapshot` (in `dashboard/src/model/`).
+  `Snapshot`.
 - Text forms are schemas that transform: `RefText` turns `billing#Tm3xaj` into
   a `Ref`.
 - Values that differ between memory and the wire are zod codecs. `Instant`
   is a `Temporal.Instant` in memory and an ISO 8601 string in JSON (ADR 0002).
-- Data is checked where it enters and where it leaves:
-  - the task-file reader turns problems in the file into reported problems
-    (bad YAML or shape through the front-matter schema, bad refs through
-    `RefText`), assembles the task from plain values, and returns
-    `Task.parse(…)`. That one call checks and brands the whole task, so a
-    failure there is a bug in the reader;
-  - the server emits `Snapshot.encode(snapshot)`, which checks the whole
-    snapshot before it is written;
-  - the browser reads `Snapshot.decode(json)`, which checks it again and
-    restores branded values and Temporal instants.
+- Data is checked where it enters (the task-file reader, the browser's
+  `Snapshot.decode`) and where it leaves (the server's `Snapshot.encode`).
 
 A test encodes a scanned snapshot, sends it through JSON text, decodes it, and
 expects the original back.

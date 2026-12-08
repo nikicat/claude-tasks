@@ -27,11 +27,11 @@ of them in 1.1 s, depth 4 in 4.4 s, depth 5 in 13.6 s and depth 6 in 29 s.
 - **The depth is set per run.** Every command takes `--depth N` or
   `--depth any`. Without the flag, the `CLAUDE_TASKS_DEPTH` environment
   variable gives it, so the skill's commands and the slash command follow one
-  setting without each passing it. There is still no config file (C9).
+  setting without each passing it. There is no config file
+  ([C9](../design/dashboard/README.md#constraints-cs)).
 - `any` keeps the search of ADR 0004, for a tree that is small or deep.
-- Everything else in ADR 0004 stands: a project is a directory that holds
-  `.tasks/`, hidden directories and `node_modules` are skipped, and a nested
-  project is found like any other within the depth.
+- Everything else in ADR 0004 stands, such as what a project is and which
+  directories the search skips.
 
 ## Consequences
 

@@ -21,8 +21,7 @@ All views share one frame:
   Rescan reloads the snapshot and keeps the view, filters, selection and
   scroll position. Reloading the page does the same. There are no live
   updates.
-- **Rail:** the projects under the heading *Projects*, with open counts and
-  an eye toggle on each (see "Projects"), quick filters (*Ready to start*,
+- **Rail:** the projects (see "Projects"), quick filters (*Ready to start*,
   which is `status=ready`, and *Umbrellas*, which is `only=umbrellas`) and
   tags. Each entry is a filter shortcut. A click on a tag filters by that
   tag alone, and a Ctrl/⌘-click adds the tag to the filter or removes it.
@@ -47,6 +46,9 @@ All views share one frame:
 
 ## Views
 
+There are three views over one task set: List, Strata and the Task view
+(information axiom). There is no board, no global graph and no chain view.
+
 ### List (`/`)
 
 Rows grouped by **Project** (default) or **Umbrella**, in planning rank
@@ -58,25 +60,26 @@ Rows grouped by **Project** (default) or **Umbrella**, in planning rank
 - `waits on N` / `blocks N`: open relations only
 
 Umbrella rows say `N steps open`. Under Group by Project, the umbrella's steps
-are nested beneath it. A step from another project shows a ref that
-names its project (data.md, "Ref grammar").
+are nested beneath it. A step from another project shows a ref that names its
+project (data.md, "Ref grammar").
 
-A task that is a step of two umbrellas appears **once**: under its first
-`part of` umbrella (in body order), with an `also part of <ref>` note. The
-same rule applies to Group by Umbrella.
+A task that is a step of two umbrellas appears **once**, under its primary
+umbrella (data.md, "Resolution"), with an `also part of <ref>` note. The same
+holds under Group by Umbrella.
 
 ### Strata (`/strata`)
 
 One line per task, in one **lane** per project. Within a lane, the rows
 follow the dependency chains depth first, so a chain reads top to bottom.
-Below a task come the tasks whose last dep it is, each with its own chain
-before the next one starts. Tasks with no dep in the lane, and tasks that
-could go in the same place, go by rank. A task that waits on two chains
-comes after the later one. Deps in other lanes do not move a row. A row looks
-like a List row (status shape, id, title, tags, open relations), indented
-`stratum × 40 px`. The row counts its open deps (`waits on N`) but does not
-name them. The indent places the row after them, and selecting it highlights
-them. A scale (`0 1 2 3 … stratum →`) above the rows marks each stratum's
+A task comes after all of its deps in the lane. When the last of them is
+drawn, the tasks that waited only for it come next, in rank order, and each
+one's own chain is drawn before the next of them starts. Tasks with no dep in
+the lane also go by rank. Deps in other lanes do not move a row. A row looks
+like a List row (status shape, id, title, tags, open relations), indented by
+its stratum, one `--size-strata-step` per stratum (see "Customizing the
+look"). The row counts its open deps (`waits on N`) but does not name them.
+The indent places the row after them, and selecting it highlights them. A
+scale (`0 1 2 3 … stratum →`) above the rows marks each stratum's
 indent. Tasks on a dependency cycle, or waiting on one, go in a final
 **Cycle** lane with a warning.
 
@@ -84,8 +87,8 @@ A project's lane **folds** to its heading, so a few projects can be compared
 without hiding the others. A click, `Enter` or `Space` on the heading folds
 the lane or unfolds it, and `fold=<project path>`, repeated, keeps the folded
 lanes in the URL. A folded heading keeps its counts. Folding only shortens what
-is drawn: the steps of `[` and `]`, `n` and the scale skip the folded rows, and
-the legend counts their related tasks as hidden. Selecting a task in a folded
+is drawn. `[`, `]` and `n` skip the folded rows, and so does the scale. The
+legend counts their related tasks as hidden. Selecting a task in a folded
 lane, from the search or the pane, unfolds the lane, so the selected row is
 always drawn. Folding the lane that holds the selection keeps the selection.
 
@@ -111,12 +114,13 @@ The pane maximized into the main area:
 
 ## Projects
 
-Projects are found, identified and named as README.md, "Decisions so far"
-says. Several projects can share a name (data.md, "Snapshot
-(server → client)").
+Projects are found and named as ADR 0004 and ADR 0006 say, and identified
+by their path (fr-dp.md, DP1.3). Several projects can share a name (data.md,
+"Snapshot (server → client)").
 
 - **Rail:** one row per project under the heading *Projects*, labelled by its
-  name. When several projects share a name, each label adds its path.
+  name, with its open count and an eye toggle (see "Visibility"). When several
+  projects share a name, each label adds its path.
 - **Grouping:** List grouped by project and Strata with lanes by project make
   one group per project, labelled as in the rail.
 
@@ -132,11 +136,11 @@ type Visibility =
   | { kind: 'only';   shown:  ProjectPath[] }    // ?show=…&show=…
 ```
 
-- **Naming.** A project is named in the URL by its path relative to the scan root
-  (`svc-symbiosis-api-pr262`, `perp-deploy/vendor/perpbot`, `.` for the root
-  itself), as the snapshot gives it (data.md). Each path is its own parameter,
-  so a path with a comma needs no escaping beyond URL encoding. `show` and
-  `hide` never appear together.
+- **Identifying.** The URL identifies a project by its path relative to the
+  scan root (`svc-symbiosis-api-pr262`, `perp-deploy/vendor/perpbot`, `.` for
+  the root itself), as the snapshot gives it (data.md), not by its name. Each
+  path is its own parameter, so a path with a comma needs no escaping beyond
+  URL encoding. `show` and `hide` never appear together.
 - **The two modes differ for projects that appear later**, such as a new
   worktree after a Rescan. With `hide` ("all except these") it is shown, which
   suits removing noise such as a vendored copy. With `show` ("only these") it
@@ -161,20 +165,21 @@ type Visibility =
 - **A path in the URL that no longer exists** (a removed worktree) is ignored.
   A chip says "1 project in this view no longer exists · Remove".
 - **Chains stay whole.** Visibility narrows what is shown, like any filter
-  (rule R1), and derivations still use every task. A related task in a
+  (fr-dp.md, R1), and derivations still use every task. A related task in a
   project that isn't visible still appears in the pane's *Depends on* and
-  *Blocks* lists, dimmed and marked *not visible*, and counts in the legend's
-  "related hidden" number. A ref link to such a task opens it in the pane
-  without changing visibility.
+  *Blocks* lists, dimmed and marked *not visible*. The legend counts it as
+  hidden (see "Selection and highlighting", step 4). A ref link to such a task
+  opens it in the pane without changing visibility.
 
 ## Selection and highlighting
 
 This works the same in **List and Strata** (FR5.3, FR6).
 
 1. **Select:** clicking a row (or `Enter` on the focused row) sets
-   `sel=<project path>/<id>`, the same form as the Task view's route; of two
-   files with one id, the first is selected, as a ref resolves. The pane
-   opens, or switches to that task, without changing scroll position.
+   `sel=<project path>/<id>`, the same form as the Task view's route. Of two
+   files with one id, the one a ref resolves to is selected (data.md,
+   "Resolution"). The pane opens, or switches to that task, without changing
+   scroll position.
 2. **Highlight:** every row is given an emphasis level from the related set
    (data.md, *related*):
 
@@ -211,11 +216,11 @@ far down the list, so the legend gives the count and a *next related* key
 - **Auto is the default.** It follows `prefers-color-scheme` and switches
   live when the OS does.
 - The choice is stored per browser (`localStorage`), applied before first
-  paint, and not put in the URL. A shared link doesn't force your theme on
-  someone else.
+  paint, and not put in the URL (fr-dp.md, rule R3). A shared link doesn't
+  force your theme on someone else.
 - Both themes use the same semantic tokens. Status shapes keep their forms
-  in dark mode, and colors are re-picked for 4.5:1 text contrast on the dark
-  surfaces (artboard 4).
+  in dark mode, and colors are re-picked for the dark surfaces to meet the
+  text contrast of "Accessibility" (artboard 4).
 
 ## Tag filter
 
@@ -273,14 +278,15 @@ keeps a styling contract that a user stylesheet can rely on.
 - **Tokens:** every visual value is a CSS custom property on `:root`. Each
   color token holds its light and dark value in one `light-dark()`, which
   follows the page's `color-scheme`: the OS preference, or the theme the
-  switch sets with `data-theme=light|dark` on `<html>`. Overriding a token restyles every part that
-  uses it. A user stylesheet may give the default widths and the limits of
-  the rail and the task pane in any length unit. The token list is part of
-  the contract: `dashboard/src/web/styles/tokens.css`.
-- **Parts and states:** every component carries `data-part`, and the app's
-  own CSS selects on the parts and states listed here. It also selects plain
-  HTML elements inside a part, such as the task's Markdown under `task-body`
-  and a part's own `svg`. The parts:
+  switch sets with `data-theme=light|dark` on `<html>`. Overriding a token
+  restyles every part that uses it. A user stylesheet may give the default
+  widths and the limits of the rail and the task pane in any length unit. The
+  token list is part of the contract: `dashboard/src/web/styles/tokens.css`.
+- **Parts and states:** a user stylesheet styles the UI only through the
+  parts and states listed here. Class names are internal and can change
+  (fr-dp.md, rule R5). The app's own CSS selects on the same parts and
+  states. It also selects plain HTML elements inside a part, such as the
+  task's Markdown under `task-body` and a part's own `svg`. The parts:
 
   | Where | Parts |
   |---|---|
@@ -296,7 +302,7 @@ keeps a styling contract that a user stylesheet can rely on.
 
   | Attribute | On | Values |
   |---|---|---|
-  | `data-status` | `task-row`, `strata-row`, `status-icon`, `total`, the rail's ready `count`, the pane's status `chip` | `doing`, `ready`, `blocked`, `other` |
+  | `data-status` | `task-row`, `strata-row`, `status-icon`, `total`, the rail's ready `count`, the pane's status `chip` | `doing`, `ready`, `blocked`, `other` (data.md, "Derived attributes") |
   | `data-status` | `segment` | `active` on the current view (set by the router) |
   | `data-emphasis` | `task-row`, `strata-row`, `related-label`, `legend-swatch` | `selected`, `direct`, `indirect`, `none` |
   | `data-emphasis` | `legend-key` | `selected` on the key for the selected task |
@@ -321,14 +327,16 @@ keeps a styling contract that a user stylesheet can rely on.
 
   React Aria adds its own: `data-selected`, `data-focused`,
   `data-focus-visible`, `data-focus-within`, `data-hovered` and
-  `data-disabled`. A row's nesting depth or stratum is the custom property
-  `--indent`. The chosen widths of the rail and the task pane are the custom
-  properties `--rail-width-chosen` and `--pane-width-chosen` on the `body`
-  part. Each is set once the user chooses a width for its panel (see
-  "Splitters" under "Layout"). It is absent while no width is chosen. A tag
-  chip's hue is the custom property `--tag-hue`, and its colors are
-  `--tag-color` and `--tag-text-color` (see "Tag colors"). Class names are
-  internal and can change.
+  `data-disabled`.
+
+  The custom properties on the parts:
+
+  | Property | On | Meaning |
+  |---|---|---|
+  | `--indent` | `task-row`, `strata-row` | the row's nesting depth, or its stratum in Strata |
+  | `--rail-width-chosen`, `--pane-width-chosen` | `body` | the width the user chose for the rail or the task pane (see "Splitters" under "Layout"); absent while no width is chosen |
+  | `--tag-hue` | a tag `chip` | the chip's hue (see "Tag colors") |
+  | `--tag-color`, `--tag-text-color` | a tag `chip` | the chip's colors (see "Tag colors") |
 - **Precedence:** all app CSS is in `@layer app`, so any rule in the user
   stylesheet wins without `!important`.
 - **Themes:** a user stylesheet can define its own theme as tokens under
@@ -373,8 +381,8 @@ keeps a styling contract that a user stylesheet can rely on.
 
 | State | Shown |
 |---|---|
-| No directory in or under the scan root has `.tasks/` | Explains how to set up tracking ("set up tasks here") and names the directory scanned |
+| The scan finds no `.tasks/` within the search depth (ADR 0006) | "No project was found in *root*. The search goes only to a set depth, and `--depth` sets it." Then how to set up tracking ("set up tasks here") |
 | Filters match nothing | "No tasks match", with a *Clear filters* button |
 | `sel` or the Task view's URL points to a task that's gone (after a Rescan or reload), or to no task at all | Pane or Task view: "This task is no longer open (closed, renamed, or its file was removed)" |
 | Server unreachable on Rescan | Error toast; the last snapshot stays visible |
-| Warnings (malformed file, duplicate id, cycle) | Warning badge on the project in the rail; the list of warnings is shown at the top of the project's group |
+| A file or ref with a problem (data.md, "Snapshot (server → client)" and "Resolution") | A warning badge with the problem count on the project in the rail and in its group's or lane's heading. A cycle is not a problem. The Cycle lane shows it with its own warning (see "Strata") |

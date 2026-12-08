@@ -1,5 +1,4 @@
-// The browser remembers the last URL per scan root, and opening the dashboard
-// without a view restores it (ui.md, "Visibility", Persistence).
+// The last view per scan root (ui.md, "Visibility", Persistence).
 
 import { z } from 'zod';
 

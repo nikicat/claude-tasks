@@ -19,18 +19,22 @@ projects under another VCS, or under none, could not be shown at all.
 
 - **A project is a directory that holds a `.tasks/` directory.** Nothing else
   about it is assumed. The dashboard finds projects by a recursive search for
-  `.tasks/` at any depth under the scan root, which skips hidden directories
-  and `node_modules`. A project inside another project, such as a submodule or
-  a vendored copy, is found like any other.
+  `.tasks/` at any depth under the scan root.
+  [ADR 0006](0006-bounded-project-search.md) later limited the depth. A
+  project inside another project, such as a submodule or a vendored copy, is
+  found like any other.
+- **The search skips some directories.** It skips hidden directories. It skips
+  `node_modules`, because installed dependencies can carry their own `.tasks/`,
+  and they are not the user's projects. It skips a directory whose name holds a
+  tab or a line break, because the name would split a line of the `list` and
+  `projects` text.
 - **A project is named by its directory.** An optional **name source** may
   recognize the directory and give a better name. The one source today is the
-  git adapter (`dashboard/src/server/git-remote-name.ts`). It names a git
-  checkout by its origin remote, as the tasks skill does, so that refs such as
-  `billing#T7kq2x` keep resolving. It reads git's files and runs no git
-  command.
+  git adapter. It names a git checkout by its origin remote, as the tasks
+  skill does, so that refs such as `billing#T7kq2x` keep resolving. It reads
+  git's files and runs no git command.
 - **No other code knows about any VCS.** The model has projects and project
-  names (`qualified`, with a namespace, or `bare`). It has no repos, checkouts
-  or branches.
+  names. It has no repos, checkouts or branches.
 
 ## Consequences
 

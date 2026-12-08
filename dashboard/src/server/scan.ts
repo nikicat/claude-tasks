@@ -1,5 +1,5 @@
-// A scan finds every project under one directory, down to the search depth. A
-// project is a directory that holds a `.tasks/` directory (docs/design/dashboard/fr-dp.md, DP1.1; ADR 0006).
+// A scan finds every project (ADR 0004) under one directory, down to the search
+// depth (ADR 0006).
 
 import type { Dirent } from 'node:fs';
 import { glob, readdir } from 'node:fs/promises';
@@ -88,7 +88,7 @@ interface FoundProject {
   absolute: AbsolutePath;
 }
 
-// Checks whether the project search skips a directory (docs/design/dashboard/fr-dp.md, DP1.1).
+// Checks whether the project search skips a directory (ADR 0004).
 // `**` does not enter hidden directories, so this check need not cover them.
 function isSkippedDir(name: string): boolean {
   return name === 'node_modules' || !fitsOneCell(name);

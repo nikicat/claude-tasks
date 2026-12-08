@@ -18,8 +18,9 @@ could start.
 - **A task's own status is `todo` or `doing`.** What it waits on is in
   `deps`, and nothing else.
 - **Blocked and ready are derived from the deps.** A `todo` task is *ready*
-  when none of its deps is open (a missing dep counts as cleared), and
-  *blocked* otherwise. A `doing` task is doing whatever its deps say.
+  when none of its deps is open, and *blocked* otherwise. A dep whose task or
+  project is not found counts as cleared. A `doing` task stays doing, whether
+  or not its deps are open.
 - **A file that still says `status: blocked` reads as `todo`.** Its deps
   decide whether it is blocked, so old files need no change to be read
   correctly.
