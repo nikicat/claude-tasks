@@ -34,7 +34,7 @@ dashboard/
     server/             # Node only
       main.ts           # the command line
       task-list.ts      # the plain-text output of `list` and `projects`
-      scan.ts           # recursive project discovery, task files (PV1.1, PV1.3)
+      scan.ts           # project discovery down to the search depth, task files (PV1.1, PV1.3)
       file-cache.ts     # reads a file again only after it changes (§ Server (security))
       name-sources.ts   # optional name sources; the directory name otherwise (PV1.2)
       git-remote-name.ts  # the git adapter: origin remote from git's files (PV1.2)
@@ -79,7 +79,7 @@ dashboard/
 
 | DP | PV (realization) |
 |---|---|
-| DP1 Scanner | `server/scan.ts`: a recursive `fs.glob` for `**/.tasks` (directories only), `readdir` of each `.tasks/`. `model/task-file.ts` reads a task with libraries rather than hand parsers: **yaml** for the front matter, checked by a **zod** schema; **mdast-util-from-markdown** with **micromark-extension-frontmatter** / **mdast-util-frontmatter** for the title, sections and `part of` refs (prose only, via **unist-util-visit**) |
+| DP1 Scanner | `server/scan.ts`: an `fs.glob` for `**/.tasks` (directories only) that does not enter a directory below the search depth (ADR 0006), `readdir` of each `.tasks/`. `model/task-file.ts` reads a task with libraries rather than hand parsers: **yaml** for the front matter, checked by a **zod** schema; **mdast-util-from-markdown** with **micromark-extension-frontmatter** / **mdast-util-frontmatter** for the title, sections and `part of` refs (prose only, via **unist-util-visit**) |
 | DP1.2 | `server/name-sources.ts` asks each `NameSource` in turn and falls back to the directory name. `server/git-remote-name.ts` is the one source: it reads the `remote "origin"` URL from the git config with **ini**, following a `.git` file and a worktree's `commondir`. No git command runs (ADR 0004) |
 | DP1.3 | `scan.ts` emits one `Project` per `.tasks/` directory, identified by its `ProjectPath`, and each task records that path |
 | DP2 Resolver | `model/refs.ts` (grammar) and `model/resolve.ts`: a `ProjectIndex` by path, key and task id resolves each ref in the referring project first, otherwise in every project with the key. Tasks are identified by `TaskLocator` (project and file), since one project may hold two files with one id |
@@ -204,6 +204,7 @@ node dashboard/dist/server.mjs [--port N] [DIR]   # serves DIR (default: the cwd
 node dashboard/dist/server.mjs json [DIR]         # the TaskGraph (resolved + derived) to stdout
 node dashboard/dist/server.mjs list [DIR]         # one tab-separated line per task, in rank order
 node dashboard/dist/server.mjs projects [DIR]     # the path and name of each project, open tasks or not
+# Each takes --depth N|any: how many levels below DIR a project may sit (ADR 0006).
 ```
 
 The tasks skill reads `list` and `projects`. Their lines are plain text, so
@@ -227,7 +228,7 @@ those projects.
 
 | PV | Covers |
 |---|---|
-| PV-T1 `src/server/*.test.ts` | Fixture projects built in temp dirs (`test/fixtures.ts`), with git only where a test needs it: projects at any depth without a VCS, a nested project (submodule), names from the git adapter (clone, worktree, broken `.git`), malformed files, legacy `0007` ids, duplicate ids, a non-task `README.md`. Asserts the snapshot. `src/model/snapshot.test.ts` round-trips it through `encode`, JSON and `decode`. The text of `list` and `projects`, and the skill's commands that read it, are checked on graphs built in memory (`test/graphs.ts`) |
+| PV-T1 `src/server/*.test.ts` | Fixture projects built in temp dirs (`test/fixtures.ts`), with git only where a test needs it: projects at each depth without a VCS, a project below the search depth that is not found, a nested project (submodule), names from the git adapter (clone, worktree, broken `.git`), malformed files, legacy `0007` ids, duplicate ids, a non-task `README.md`. Asserts the snapshot. `src/model/snapshot.test.ts` round-trips it through `encode`, JSON and `decode`. The text of `list` and `projects`, and the skill's commands that read it, are checked on graphs built in memory (`test/graphs.ts`) |
 | PV-T2 `src/model/*.test.ts` | Parsing, ref forms (relative namespace), dep states, dependents, umbrellas and primary umbrella, planning status, strata (chains, diamonds, cycles, self-deps), rank, related (direction, distance) |
 | PV-T3 `src/web/**/*.test.ts` and `*.test.tsx` | List sections and Strata lanes (`arrange`), ref labels (`board`), emphasis levels, the keymap (`hotkeys`) and the URL codec (`view-search`). The views render emphasis in List and Strata, select through the URL, and render the parts that DP8's test checks. The pane shows the relations, links refs in prose but not in code (`markdown`), renders no raw HTML from a body containing `<script>`, and maximizes through the route. The theme switch sets `data-theme` and persists it, and the stored theme is applied before the app loads. Rescan keeps the URL, and an unreachable server leaves the last board and a toast. That a user stylesheet rule beats an app rule without `!important` is checked by hand in a browser, because jsdom has no cascade layers |
 | PV-T4 CI | `tsc --noEmit`, `vitest run`, stylelint, `npm run build` and the `dist/` drift check |

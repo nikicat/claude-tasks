@@ -4,7 +4,7 @@ import { parseArgs } from "node:util";
 import { glob, readFile, readdir, stat } from "node:fs/promises";
 import { createServer } from "node:http";
 import { homedir } from "node:os";
-import { basename, dirname, extname, join, normalize, relative, resolve } from "node:path";
+import { basename, dirname, extname, join, normalize, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 // \0rolldown/runtime.js
 var __create = Object.create;
@@ -6524,6 +6524,8 @@ function absolutePath(...segments) {
 function projectPath(relative) {
 	return ProjectPath.parse(normalize(relative));
 }
+// src/server/text.ts
+var DigitsText = string$2().regex(/^\d+$/).transform(Number);
 // src/server/http.ts
 var HOST = "127.0.0.1";
 var WEB_DIR = absolutePath(fileURLToPath(new URL("./web", import.meta.url)));
@@ -6545,7 +6547,7 @@ function hasContentType(extension) {
 	return Object.hasOwn(CONTENT_TYPES, extension);
 }
 var Port = int().min(0).max(65535).brand();
-var PortText = string$2().regex(/^\d+$/).transform(Number).pipe(Port);
+var PortText = DigitsText.pipe(Port);
 var RequestPath = string$2().transform((url) => new URL(url, "http://local").pathname).pipe(string$2().startsWith("/").brand());
 var INDEX = RequestPath.parse("/index.html");
 var HostHeader = templateLiteral([
@@ -25902,23 +25904,49 @@ var ProjectNamer = class {
 	}
 };
 // src/server/scan.ts
-async function scan(root) {
-	return new Scanner(root).scan();
+/**
+* How many levels below the scan root a project may sit, or `any` for no limit.
+* The search is bounded because its cost grows with every directory under the
+* root (ADR 0006).
+*/
+var SearchDepth = union([int().min(0).brand(), literal("any")]);
+var DEFAULT_SEARCH_DEPTH = SearchDepth.parse(3);
+var SearchDepthText = union([literal("any"), DigitsText]).pipe(SearchDepth);
+/**
+* Returns the search depth that the given text sets. Without text, returns the
+* one that `CLAUDE_TASKS_DEPTH` sets, and without that, the default (ADR 0006).
+* Fails when the text that decides is neither digits nor `any`. The error
+* quotes that text.
+*/
+function searchDepth(text, env) {
+	const setting = text ?? env.CLAUDE_TASKS_DEPTH;
+	if (setting === void 0) return {
+		success: true,
+		data: DEFAULT_SEARCH_DEPTH
+	};
+	const depth = SearchDepthText.safeParse(setting);
+	return depth.success ? depth : {
+		success: false,
+		error: `bad depth: ${setting}`
+	};
+}
+async function scan(search) {
+	return new Scanner(search).scan();
 }
 /** A rescan reuses what is unchanged since the last scan (docs/design/dashboard/pv.md, "Server (security)"). */
 var Scanner = class {
-	#root;
+	#search;
 	#tasks = new FileCache();
 	#names = new ProjectNamer();
-	constructor(root) {
-		this.#root = root;
+	constructor(search) {
+		this.#search = search;
 	}
 	async scan() {
-		const scanned = await Promise.all((await findProjects(this.#root)).map((p) => this.#scanProject(p)));
+		const scanned = await Promise.all((await findProjects(this.#search)).map((p) => this.#scanProject(p)));
 		scanned.sort((a, b) => compareProjects(a.project, b.project));
 		return {
 			scannedAt: Temporal.Now.instant(),
-			root: this.#root,
+			root: this.#search.root,
 			projects: scanned.map((s) => s.project),
 			tasks: scanned.flatMap((s) => s.tasks)
 		};
@@ -25939,11 +25967,16 @@ var Scanner = class {
 function isSkippedDir(name) {
 	return name === "node_modules" || !fitsOneCell(name);
 }
-async function findProjects(root) {
+function isBelowDepth({ root, depth }, entry) {
+	if (depth === "any" || entry.name === ".tasks") return false;
+	return relative(root, join(entry.parentPath, entry.name)).split(sep).length > depth;
+}
+async function findProjects(search) {
+	const { root } = search;
 	return (await Array.fromAsync(glob(`**/${TASKS_DIR}`, {
 		cwd: root,
 		withFileTypes: true,
-		exclude: (entry) => isSkippedDir(entry.name)
+		exclude: (entry) => isSkippedDir(entry.name) || isBelowDepth(search, entry)
 	}))).filter((entry) => entry.isDirectory()).map((entry) => ({
 		path: projectPath(relative(root, entry.parentPath)),
 		absolute: absolutePath(entry.parentPath)
@@ -26051,16 +26084,18 @@ function tsv(header, rows) {
 	return [header, ...rows].map((row) => `${row.join("	")}\n`).join("");
 }
 // src/server/main.ts
-var USAGE = `usage: node dashboard/dist/server.mjs [--port N] [DIR]   serve the dashboard for DIR, default the current directory
-       node dashboard/dist/server.mjs json [DIR]         print the resolved task graph of DIR
-       node dashboard/dist/server.mjs list [DIR]         print one tab-separated line per task of DIR
-       node dashboard/dist/server.mjs projects [DIR]     print the path and name of each project of DIR`;
+var USAGE = `usage: node dashboard/dist/server.mjs [--port N] [--depth D] [DIR]   serve the dashboard for DIR, default the current directory
+       node dashboard/dist/server.mjs json [--depth D] [DIR]         print the resolved task graph of DIR
+       node dashboard/dist/server.mjs list [--depth D] [DIR]         print one tab-separated line per task of DIR
+       node dashboard/dist/server.mjs projects [--depth D] [DIR]     print the path and name of each project of DIR
+--depth D: how many levels below DIR a project may sit, or "any";
+           default $CLAUDE_TASKS_DEPTH, else ${DEFAULT_SEARCH_DEPTH}`;
 var QUERIES = [
 	"json",
 	"list",
 	"projects"
 ];
-function parseCommand(args) {
+function parseCommand(args, env) {
 	let parsed;
 	try {
 		parsed = parseArgs({
@@ -26074,7 +26109,8 @@ function parseCommand(args) {
 				port: {
 					type: "string",
 					default: "0"
-				}
+				},
+				depth: { type: "string" }
 			}
 		});
 	} catch (error) {
@@ -26096,9 +26132,18 @@ function parseCommand(args) {
 		kind: "usage-error",
 		message: `not a directory: ${root}`
 	};
+	const depth = searchDepth(parsed.values.depth, env);
+	if (!depth.success) return {
+		kind: "usage-error",
+		message: depth.error
+	};
+	const search = {
+		root,
+		depth: depth.data
+	};
 	if (query) return {
 		kind: query,
-		root
+		search
 	};
 	const port = PortText.safeParse(parsed.values.port);
 	if (!port.success) return {
@@ -26107,18 +26152,18 @@ function parseCommand(args) {
 	};
 	return {
 		kind: "serve",
-		root,
+		search,
 		port: port.data
 	};
 }
-async function taskGraphOf(root) {
-	return buildTaskGraph(await scan(root));
+async function taskGraphOf(search) {
+	return buildTaskGraph(await scan(search));
 }
 process.stdout.on("error", (error) => {
 	if (error.code !== "EPIPE") throw error;
 	process.exit(0);
 });
-var command = parseCommand(process.argv.slice(2));
+var command = parseCommand(process.argv.slice(2), process.env);
 switch (command.kind) {
 	case "help":
 		process.stdout.write(`${USAGE}\n`);
@@ -26128,18 +26173,18 @@ switch (command.kind) {
 		process.exitCode = 2;
 		break;
 	case "json":
-		process.stdout.write(`${JSON.stringify(TaskGraph.encode(await taskGraphOf(command.root)), null, 2)}\n`);
+		process.stdout.write(`${JSON.stringify(TaskGraph.encode(await taskGraphOf(command.search)), null, 2)}\n`);
 		break;
 	case "list":
-		process.stdout.write(taskListText(await taskGraphOf(command.root)));
+		process.stdout.write(taskListText(await taskGraphOf(command.search)));
 		break;
 	case "projects":
-		process.stdout.write(projectListText(await taskGraphOf(command.root)));
+		process.stdout.write(projectListText(await taskGraphOf(command.search)));
 		break;
 	case "serve": {
 		const web = await orIfMissing(StaticFiles.read(WEB_DIR), null);
-		const server = await startServer(new Api(new Scanner(command.root)), web, command.port);
-		process.stdout.write(`Tasks dashboard for ${command.root}: ${server.url.href}\n`);
+		const server = await startServer(new Api(new Scanner(command.search)), web, command.port);
+		process.stdout.write(`Tasks dashboard for ${command.search.root}: ${server.url.href}\n`);
 		break;
 	}
 }

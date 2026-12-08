@@ -15,6 +15,7 @@ import type { AbsolutePath } from '../model/paths.ts';
 import { Snapshot } from '../model/snapshot.ts';
 import { absolutePath } from './paths.ts';
 import type { Scanner } from './scan.ts';
+import { DigitsText } from './text.ts';
 
 const HOST = '127.0.0.1';
 
@@ -57,8 +58,7 @@ type HttpStatus = 200 | 403 | 404 | 405 | 500;
 export const Port = z.int().min(0).max(65535).brand<'Port'>();
 export type Port = z.infer<typeof Port>;
 
-// Digits only, since Number() would also take '', '0x10' and '1e3'.
-export const PortText = z.string().regex(/^\d+$/).transform(Number).pipe(Port);
+export const PortText = DigitsText.pipe(Port);
 
 // A URL's path, normalized so that dot segments are gone.
 export const RequestPath = z

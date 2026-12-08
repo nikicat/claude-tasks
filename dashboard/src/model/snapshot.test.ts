@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { makeFixture } from '../../test/fixtures.ts';
-import { scan } from '../server/scan.ts';
+import { DEFAULT_SEARCH_DEPTH, scan } from '../server/scan.ts';
 import { Snapshot } from './snapshot.ts';
 
 const TASK = '---\nstatus: todo\ndeps: [Tc9wdr, billing#Tm3xaj]\ntags: [backend]\nowner: nb\n---\n# T\n\npart of nb/tasks#Th4tzb\n\n## Goal\nx\n';
@@ -12,7 +12,7 @@ describe('Snapshot', () => {
       { at: 'api', git: { remote: 'git@github.com:acme/api.git' }, tasks: { '7kq2x-a.md': TASK, 'ab-c.md': TASK } },
       { at: 'scratch' },
     ]);
-    const snapshot = await scan(f.root);
+    const snapshot = await scan({ root: f.root, depth: DEFAULT_SEARCH_DEPTH });
     const decoded = Snapshot.decode(JSON.parse(JSON.stringify(Snapshot.encode(snapshot))));
     expect(decoded.scannedAt).toBeInstanceOf(Temporal.Instant);
     expect(decoded.scannedAt.equals(snapshot.scannedAt)).toBe(true);

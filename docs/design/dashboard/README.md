@@ -6,8 +6,8 @@ Mockups: <https://claude.ai/artifact/KGk1GfX8VHPUTQJ4RbKmHQ>
 A local, read-only web viewer for the `.tasks/` files that this plugin
 maintains. It shows the projects (directories holding `.tasks/`) under one
 directory (the current one, or one given explicitly): a single project, or
-every project below a parent directory at any depth, with cross-project
-dependencies resolved.
+every project below a parent directory, down to a search depth, with
+cross-project dependencies resolved.
 
 The design follows **axiomatic design** (Suh). Customer needs (CN) map to
 functional requirements (FR), FRs to design parameters (DP), and DPs to
@@ -76,7 +76,7 @@ them.
 | Zod schemas are the single definition of every domain type. `Task` is a fully parsed task file; the server encodes the `Snapshot` and the browser decodes it | Review rev 15, [ADR 0003](../../adr/0003-zod-schemas-define-domain-types.md) |
 | Domain types, not bare primitives: branded identifiers and formats, discriminated unions for states | Review rev 10, [ADR 0001](../../adr/0001-domain-types.md) |
 | Times are `Temporal.Instant` (the scan time), ISO strings on the wire | Review rev 10, [ADR 0002](../../adr/0002-temporal-for-time.md) |
-| One entity, the project: a directory holding `.tasks/`, found by a recursive search at any depth and identified by its path relative to the scan root. It is named by its directory, or by an optional name source (today: the git remote). No repos, checkouts or branches in the model | Review rev 12–16, [ADR 0004](../../adr/0004-no-vcs-dependency.md) |
+| One entity, the project: a directory holding `.tasks/`, found by a search down to a set depth (ADR 0006) and identified by its path relative to the scan root. It is named by its directory, or by an optional name source (today: the git remote). No repos, checkouts or branches in the model | Review rev 12–16, [ADR 0004](../../adr/0004-no-vcs-dependency.md), [ADR 0006](../../adr/0006-bounded-project-search.md) |
 | One visibility mechanism, all in the URL: `show=` (only these) or `hide=` (all except these) by project path; the last URL per scan root is restored on open | Review rev 14 (ui.md, "Visibility") |
 | Libraries for the task file: `yaml` + zod for front matter, mdast (`mdast-util-from-markdown` + front-matter extension) for the body | Review rev 9; a hand-written parser is a home-grown version of what a library does |
 | A missing dep counts as cleared: *ready* = `todo` and no open deps | No history (C2); unresolved refs can be listed on request |
@@ -95,7 +95,7 @@ them.
 | Question | Answer |
 |---|---|
 | Launcher | The `/tasks:dashboard [dir]` slash command only. No shell command on `PATH` |
-| Where projects come from | The current directory, or the directory passed to the command, searched recursively for `.tasks/` (rev 16; it was repos 1–3 levels below until then). No `~/src` default |
+| Where projects come from | The current directory, or the directory passed to the command, searched for `.tasks/` down to a set depth ([ADR 0006](../../adr/0006-bounded-project-search.md); rev 16 searched at any depth). No `~/src` default |
 | Highlighting in List | Yes: selecting a row in List highlights its chain, exactly as in Strata |
 | A step of two umbrellas | Shown once, under its first `part of` umbrella; the row notes the others (`also part of …`) |
 | Refs when projects share a name (rev 18) | A ref resolves in the referring project first, and otherwise in every project with that key (data.md, "Resolution") |

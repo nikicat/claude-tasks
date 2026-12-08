@@ -10,7 +10,7 @@ import type { AbsolutePath } from '../model/paths.ts';
 import { Snapshot } from '../model/snapshot.ts';
 import { Api, orIfMissing, Port, RequestPath, startServer, StaticFiles, userStylesheet, type Server } from './http.ts';
 import { absolutePath } from './paths.ts';
-import { Scanner } from './scan.ts';
+import { DEFAULT_SEARCH_DEPTH, Scanner } from './scan.ts';
 
 // fetch() cannot set Host, so the guard is tested with node:http.
 function get(url: string, headers: Record<string, string> = {}, method = 'GET'): Promise<{ status: number; type: string; body: string }> {
@@ -34,7 +34,7 @@ describe('server', () => {
   const api = (path: string) => new URL(path, server!.url).href;
 
   function start(root: AbsolutePath, web: StaticFiles | null = null, userCss = '/nonexistent/dashboard.css') {
-    return startServer(new Api(new Scanner(root), absolutePath(userCss)), web, Port.parse(0));
+    return startServer(new Api(new Scanner({ root, depth: DEFAULT_SEARCH_DEPTH }), absolutePath(userCss)), web, Port.parse(0));
   }
 
   it('serves a fresh snapshot of the scan root', async () => {

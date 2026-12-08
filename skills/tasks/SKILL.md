@@ -11,8 +11,11 @@ deleted file. Every project has its own tasks, and the overview comes from
 scanning the projects root. Git adds history, owners and names from remotes;
 everything that needs it is in "With git" at the end.
 
-**The projects root** is the directory that holds all the user's projects, at
-any depth, such as `~/src` or `/workspaces`. There is no fixed default. Use
+**The projects root** is the directory that holds all the user's projects,
+such as `~/src` or `/workspaces`. The dashboard's commands below find a
+project at most 3 levels below it. The user can set another depth, or `any`,
+in the `CLAUDE_TASKS_DEPTH` environment variable. There is no fixed default
+root. Use
 the directory the user names, or the one their memory or `CLAUDE.md` records.
 Otherwise ask once, suggest the directory above the current project, and offer
 to remember the answer. In the commands below, `$ROOT` stands for it. Write
@@ -193,7 +196,10 @@ states:
    or the id never existed. The `unresolved` column lists it as
    `T7kq2x:missing`. With git, tell these apart (see "With git").
 3. **No project**: no project under the projects root has that name. The
-   `unresolved` column lists it as `billing#T7kq2x:no-project`. Report it.
+   `unresolved` column lists it as `billing#T7kq2x:no-project`. The project
+   may sit deeper than the search depth: look it up as "With git" does, with
+   `projects --depth any "$ROOT"`, and if it is there, say which depth would
+   find it. Report it.
 
 **Blocked and ready come from the deps**, never from `status:`. A `todo` task
 is **blocked** while any of its deps is open, and **ready** when none is. A
@@ -379,7 +385,8 @@ a repo. A fork has a remote of its own, and so a name of its own.
 past):
 
 ```sh
-find "$ROOT" -name .git -prune -print | while IFS= read -r g; do r=${g%/.git}
+d=${CLAUDE_TASKS_DEPTH:-3}; [ "$d" = any ] && d=9999
+find "$ROOT" -maxdepth "$((d + 1))" -name .git -prune -print | while IFS= read -r g; do r=${g%/.git}
   n=$(git -C "$r" log --since="1 week ago" --diff-filter=D --format= --name-only -- ".tasks/*-*" 2>/dev/null | grep -c .)
   [ "$n" -gt 0 ] && echo "${r#"$ROOT"/} $n"; done
 ```

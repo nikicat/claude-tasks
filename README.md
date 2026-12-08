@@ -34,8 +34,10 @@ copied into each project as `.tasks/README.md`.
 
 ## Dashboard
 
-`/tasks:dashboard [dir]` starts a read-only dashboard of every project under
-`dir` (default: the session's directory), and prints its URL. The server
+`/tasks:dashboard [--depth N|any] [dir]` starts a read-only dashboard of every
+project at most 3 levels under `dir` (default: the session's directory), and
+prints its URL. `--depth`, or the `CLAUDE_TASKS_DEPTH` environment variable,
+sets another depth. The server
 listens on `127.0.0.1`. The dashboard has a List view in planning rank and a
 Strata view of the dependency chains. Selecting a task shows it in the task
 pane, beside the view, and the pane can be maximized into the Task view. The

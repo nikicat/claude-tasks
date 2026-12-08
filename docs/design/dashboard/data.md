@@ -166,7 +166,7 @@ All are computed over **all** scanned tasks, never over the filtered set
 
 | Stage | Target (300 tasks, 30 projects) |
 |---|---|
-| First scan (recursive search + name sources + parse) | < 1.5 s (measured 1.15 s: 23 projects, 568 tasks, about 13,500 directories) |
-| Rescan (unchanged files reused, as pv.md "Server (security)" says) | < 300 ms (measured 300–330 ms on the same tree, almost all of it the recursive search) |
+| First scan (search down to the depth + name sources + parse) | < 1.5 s (measured at any depth, before ADR 0006: 1.15 s, 23 projects, 568 tasks, about 13,500 directories) |
+| Rescan (unchanged files reused, as pv.md "Server (security)" says) | < 300 ms (measured 300–330 ms on the same tree, almost all of it the search) |
 | Client resolve + derive | < 20 ms (measured 2–5 ms) |
 | Re-render after Rescan | < 50 ms, scroll and selection kept |

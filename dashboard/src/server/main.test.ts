@@ -8,11 +8,12 @@ import { makeFixture } from '../../test/fixtures.ts';
 import { TaskGraph } from '../model/task-graph.ts';
 
 const MAIN = fileURLToPath(new URL('./main.ts', import.meta.url));
-const run = (...args: string[]) =>
-  promisify(execFile)('node', [MAIN, ...args]).then(
+const runIn = (env: NodeJS.ProcessEnv, ...args: string[]) =>
+  promisify(execFile)('node', [MAIN, ...args], { env: { ...process.env, ...env } }).then(
     ({ stdout }) => ({ code: 0, stdout, stderr: '' }),
     (error: { code: number; stdout: string; stderr: string }) => error,
   );
+const run = (...args: string[]) => runIn({ CLAUDE_TASKS_DEPTH: undefined }, ...args);
 
 describe('main', () => {
   it('prints the resolved task graph of the given directory', async () => {
@@ -36,10 +37,19 @@ describe('main', () => {
     expect(stdout).toBe('path\tname\napi\tapi\n');
   });
 
-  it.each([['json', 'a', 'b'], ['list', 'a', 'b'], ['projects', 'a', 'b'], ['a', 'b'], ['--port', 'x'], ['--port', '1e3'], ['--port', '70000'], ['--bogus']])('exits 2 with usage for %j', async (...args) => {
+  it.each([['json', 'a', 'b'], ['list', 'a', 'b'], ['projects', 'a', 'b'], ['a', 'b'], ['--port', 'x'], ['--port', '1e3'], ['--port', '70000'], ['--depth', 'x'], ['--depth', '-1'], ['--depth', '1e3'], ['--bogus']])('exits 2 with usage for %j', async (...args) => {
     const { code, stderr } = await run(...args);
     expect(code).toBe(2);
     expect(stderr).toContain('usage:');
+  });
+
+  it('searches as deep as --depth, else CLAUDE_TASKS_DEPTH, else 3 levels', async () => {
+    using f = makeFixture([{ at: 'a', tasks: {} }, { at: 'a/b/c/d', tasks: {} }]);
+    const projects = async (env: NodeJS.ProcessEnv, ...args: string[]) => (await runIn(env, 'projects', ...args, f.root)).stdout;
+    expect(await projects({ CLAUDE_TASKS_DEPTH: undefined })).toBe('path\tname\na\ta\n');
+    expect(await projects({ CLAUDE_TASKS_DEPTH: '4' })).toBe('path\tname\na\ta\na/b/c/d\td\n');
+    expect(await projects({ CLAUDE_TASKS_DEPTH: '4' }, '--depth', '1')).toBe('path\tname\na\ta\n');
+    expect(await projects({ CLAUDE_TASKS_DEPTH: undefined }, '--depth', 'any')).toBe('path\tname\na\ta\na/b/c/d\td\n');
   });
 
   it.each([['json'], ['list'], []])('exits 2 for %j when DIR is not a directory', async (...args) => {

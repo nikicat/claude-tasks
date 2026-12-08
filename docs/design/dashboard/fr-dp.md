@@ -81,7 +81,7 @@ adds an entry above the diagonal:
 
 | FR | | DP | |
 |---|---|---|---|
-| FR1.1 | Find the projects | DP1.1 | The scan root is the current directory or the one given to the command (C9). A recursive `**/.tasks` search at any depth finds the projects (README.md, "Decisions so far"), nested ones (submodules, vendored copies) included. Hidden directories and `node_modules` are skipped: installed dependencies can carry their own `.tasks/`, and they are not the user's projects. A directory whose name holds a tab or a line break is skipped too, because it would split a line of the `list` and `projects` text (pv.md, "CLI and plugin integration") |
+| FR1.1 | Find the projects | DP1.1 | The scan root is the current directory or the one given to the command (C9). A search for `.tasks` down to the search depth finds the projects, nested ones (submodules, vendored copies) included. The depth is set per run (ADR 0006). Hidden directories and `node_modules` are skipped: installed dependencies can carry their own `.tasks/`, and they are not the user's projects. A directory whose name holds a tab or a line break is skipped too, because it would split a line of the `list` and `projects` text (pv.md, "CLI and plugin integration") |
 | FR1.2 | Name each project | DP1.2 | The directory name, unless an optional name source recognizes the directory. Today's one source, the git adapter, reads the origin remote from git's files and gives a qualified name, `namespace/name`, with the remote's owner as the namespace (ADR 0004) |
 | FR1.3 | Keep every project apart | DP1.3 | Each project is its own entry, identified by its path relative to the scan root. Projects can share a name (data.md, "Snapshot (server → client)"). Each task records its project |
 | FR1.4 | Read every task of every project | DP1.4 | Glob `.tasks/*-*.md`; `yaml` + zod for the front matter; mdast for the title and sections |
@@ -232,7 +232,7 @@ information content was chosen:
 
 | Choice | Rejected | Why the chosen one carries less information |
 |---|---|---|
-| No VCS dependency: VCS names only through optional name sources (ADR 0004; projects: README.md, "Decisions so far") | Deletion history for closed/unknown; git-based discovery, remotes and branches | One dep state fewer, no subprocesses, works under any VCS or none, no depth limit |
+| No VCS dependency: VCS names only through optional name sources (ADR 0004; projects: README.md, "Decisions so far") | Deletion history for closed/unknown; git-based discovery, remotes and branches | One dep state fewer, no subprocesses, works under any VCS or none |
 | Two dep lists in the pane | Neighbourhood graph | No layout, no edges, nothing to keep in sync with the list |
 | One Strata layout | Rows and columns, with a toggle | One renderer and one set of tests |
 | Resolution and derivation in one shared module | Separate server and client implementations | Each rule is written once (R4) |
