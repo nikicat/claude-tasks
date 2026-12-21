@@ -7,9 +7,9 @@ each project's `.tasks/`. Ids drawn before the skill excluded `i l o u`
 (SKILL.md, "New") still exist, so readers accept 5 characters from all of
 `0-9a-z`, or legacy 4 digits. A file named as a task file (SKILL.md, "Layout")
 is reported as a `bad-task-file` problem when its prefix is not an id, or when
-its name holds a tab or a line break (ADR 0004). The front matter is
-YAML, parsed and checked (pv.md, DP1). SKILL.md, "Layout" lists its keys. Each
-key is optional, and the reader reads them as follows:
+its name holds a tab or a line break (pv.md, "CLI and plugin integration").
+The front matter is YAML, parsed and checked (pv.md, DP1). SKILL.md, "Layout"
+lists its keys. Each key is optional, and the reader reads them as follows:
 
 - `status`: `blocked` reads as todo (ADR 0005). Anything else is kept as
   written.

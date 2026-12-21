@@ -88,7 +88,8 @@ interface FoundProject {
   absolute: AbsolutePath;
 }
 
-// Checks whether the project search skips a directory (ADR 0004).
+// Checks whether the project search skips a directory (ADR 0004, and
+// docs/design/dashboard/pv.md, "CLI and plugin integration").
 // `**` does not enter hidden directories, so this check need not cover them.
 function isSkippedDir(name: string): boolean {
   return name === 'node_modules' || !fitsOneCell(name);

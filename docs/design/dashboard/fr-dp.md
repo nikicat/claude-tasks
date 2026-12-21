@@ -80,7 +80,7 @@ adds an entry above the diagonal:
 
 | FR | | DP | |
 |---|---|---|---|
-| FR1.1 | Find the projects | DP1.1 | A search for `.tasks/` under the scan root (C9), down to the search depth (ADR 0006). What a project is, and which directories the search skips, are in ADR 0004 |
+| FR1.1 | Find the projects | DP1.1 | A search for `.tasks/` under the scan root (C9), down to the search depth (ADR 0006). What a project is, and which directories the search skips, are in ADR 0004. It also skips a directory whose name would split a line of the `list` and `projects` text (pv.md, "CLI and plugin integration") |
 | FR1.2 | Name each project | DP1.2 | The directory name, or a name from an optional name source (ADR 0004) |
 | FR1.3 | Keep every project apart | DP1.3 | Each project is its own entry, identified by its path relative to the scan root. Projects can share a name (data.md, "Snapshot (server → client)"). Each task records its project |
 | FR1.4 | Read every task of every project | DP1.4 | The task files that SKILL.md, "Layout" names, read with libraries (pv.md, DP1) |

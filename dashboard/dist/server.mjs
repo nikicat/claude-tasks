@@ -6016,7 +6016,10 @@ var AbsolutePath = string$2().startsWith("/").brand();
 var FITS_ONE_CELL = refine(fitsOneCell, "must not hold a tab or a line break");
 var ProjectPath = string$2().min(1).refine((p) => !p.startsWith("/"), "must be relative").check(FITS_ONE_CELL).brand();
 ProjectPath.parse(".");
-/** Checks whether a name fits one cell of the `list` and `projects` text (ADR 0004). */
+/**
+* Checks whether a name fits one cell of the `list` and `projects` text
+* (docs/design/dashboard/pv.md, "CLI and plugin integration").
+*/
 function fitsOneCell(name) {
 	return !/[\t\n\r]/.test(name);
 }
