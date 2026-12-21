@@ -363,8 +363,9 @@ dashboard's `list` command prints it:
 node "${CLAUDE_PLUGIN_ROOT}/dashboard/dist/server.mjs" list "$ROOT"
 ```
 
-It prints a header line, then one tab-separated line per task, most urgent
-first. The columns are:
+It prints a header line, then one tab-separated line per task, in planning
+order (`${CLAUDE_PLUGIN_ROOT}/docs/design/dashboard/data.md`, "Derived
+attributes", rank). The columns are:
 
 - `project`: the project's directory under the root;
 - `id`: the task's id;
