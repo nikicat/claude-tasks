@@ -5,14 +5,14 @@ modules, libraries, build steps and tests.
 
 **One TypeScript package.** The server, the browser app, the shared model and
 the tests are one TypeScript package with one test runner. The parser and the
-resolution and derivation rules are written once, in `src/model/`, and both the
-browser and the server's commands use them.
+resolution and derivation rules are written once, in `src/model/`. The browser
+app and the server's `json`, `list` and `projects` commands use them.
 
 ## Layout
 
 `dashboard/` holds the package. Its directories:
 
-- `src/model/` is pure code, shared by the server and the browser.
+- `src/model/` is pure code.
 - `src/server/` runs only in Node.
 - `src/web/` runs only in the browser.
 - `test/` builds the fixture projects and graphs that tests share.

@@ -35,7 +35,7 @@ and body but no front-matter values.
 
 ## Snapshot (server → client)
 
-The server parses refs and statuses but resolves and derives nothing
+The scanner (DP1) parses refs and statuses but resolves and derives nothing
 (fr-dp.md, R4). The schemas are in `dashboard/src/model/` (`snapshot.ts`,
 `project.ts`, `task.ts`). Both edges check the snapshot against one schema
 (ADR 0003).
