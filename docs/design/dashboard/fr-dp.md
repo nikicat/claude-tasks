@@ -16,7 +16,7 @@ are as README.md defines them, under the independence axiom.
 | FR | Functional requirement | DP | Design parameter | CNs |
 |---|---|---|---|---|
 | FR1 | Acquire task data from the projects | DP1 | **Scanner**: project discovery plus task file parser, producing a snapshot on every page load or Rescan | CN1, CN6, CN8 |
-| FR2 | Resolve the relationships between tasks | DP2 | **Resolver**: ref parser plus an index of tasks by project name and id | CN3 |
+| FR2 | Resolve the relationships between tasks | DP2 | **Resolver**: ref parser plus an index of tasks by project key and id | CN3 |
 | FR3 | Derive planning attributes | DP3 | **Derivations**: pure functions for ready, stratum, rank and related set | CN3 |
 | FR4 | Select which tasks are shown, and which one is selected | DP4 | **View state**: a typed URL search-param schema plus a filter predicate | CN2, CN4 |
 | FR5 | Arrange the shown tasks | DP5 | **Arrangements**: List (grouped) and Strata (indented by stratum) renderers | CN1, CN3 |
@@ -82,7 +82,7 @@ adds an entry above the diagonal:
 |---|---|---|---|
 | FR1.1 | Find the projects | DP1.1 | A search for `.tasks/` under the scan root (C9), down to the search depth (ADR 0006). What a project is, and which directories the search skips, are in ADR 0004. It also skips a directory whose name would split a line of the `list` and `projects` text (pv.md, "CLI and plugin integration") |
 | FR1.2 | Name each project | DP1.2 | The directory name, or a name from an optional name source (ADR 0004) |
-| FR1.3 | Keep every project apart | DP1.3 | Each project is its own entry, identified by its path relative to the scan root. Projects can share a name (data.md, "Snapshot (server → client)"). Each task records its project |
+| FR1.3 | Keep every project apart | DP1.3 | Each project is its own entry, identified by its path relative to the scan root. Projects can share a key (data.md, "Resolution"). Each task records its project |
 | FR1.4 | Read every task of every project | DP1.4 | The task files that SKILL.md, "Layout" names, read with libraries (pv.md, DP1) |
 | FR1.5 | Never fail on bad data | DP1.5 | Typed per-task and per-project `problems` lists (data.md). A name source that cannot read its files recognizes nothing, so the project keeps its directory name. The scan never raises for content errors |
 

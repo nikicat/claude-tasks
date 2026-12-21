@@ -114,10 +114,6 @@ The pane maximized into the main area:
 
 ## Projects
 
-Projects are found and named as ADR 0004 and ADR 0006 say, and identified
-by their path (fr-dp.md, DP1.3). Several projects can share a name (data.md,
-"Snapshot (server → client)").
-
 - **Rail:** one row per project under the heading *Projects*, labelled by its
   name, with its open count and an eye toggle (see "Visibility"). When several
   projects share a name, each label adds its path.
@@ -136,11 +132,10 @@ type Visibility =
   | { kind: 'only';   shown:  ProjectPath[] }    // ?show=…&show=…
 ```
 
-- **Identifying.** The URL identifies a project by its path relative to the
-  scan root (`api-pr262`, `deploy/vendor/sdk`, `.` for
-  the root itself), as the snapshot gives it (data.md), not by its name. Each
-  path is its own parameter, so a path with a comma needs no escaping beyond
-  URL encoding. `show` and `hide` never appear together.
+- **Identifying.** The URL identifies a project by its path (`ProjectPath`
+  in `dashboard/src/model/paths.ts`), such as `api-pr262` or
+  `deploy/vendor/sdk`, and not by its name. Each path is its own parameter, so
+  a path with a comma needs no escaping beyond URL encoding. `show` and `hide` never appear together.
 - **The two modes differ for projects that appear later**, such as a new
   worktree after a Rescan. With `hide` ("all except these") it is shown, which
   suits removing noise such as a vendored copy. With `show` ("only these") it

@@ -42,16 +42,9 @@ The server parses refs and statuses but resolves and derives nothing
 `project.ts`, `task.ts`). Both edges check the snapshot against one schema
 (ADR 0003).
 
-The schemas own the shape of the snapshot. Two facts they cannot say:
-
-- A project's `path` is relative to the scan root, and the root itself is `.`.
-- A project's `key` is its name as refs write it, such as `acme/api`, or
-  `scratch` for a bare name. Refs name a project by its key ("Resolution").
-
-Projects are found and named as ADR 0004 and ADR 0006 say. A clone and its
-worktrees can share a name and still be separate projects. A task that exists
-in both appears twice, once per project. The user chooses which projects are
-visible (ui.md, "Visibility").
+The schemas own the shape of the snapshot. A project's `key` is its full
+name, such as `acme/api`, or `scratch` for a name without a namespace.
+`skills/tasks/SKILL.md`, "Referring to tasks", says what a project's name is.
 
 ## Ref grammar (DP2.1)
 
