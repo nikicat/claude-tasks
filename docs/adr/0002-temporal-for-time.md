@@ -19,7 +19,7 @@ as a global, and `fs.Stats` gives file times as `Temporal.Instant`
   `Temporal.Duration`. A calendar date, should one appear, is a
   `Temporal.PlainDate`.
 - `Date`, epoch numbers and ISO strings are not used in the model.
-- On the wire, an instant is an ISO 8601 string (ADR 0003).
+- ADR 0003 decides how an instant is sent on the wire.
 - Times are shown to the user in their own time zone.
 
 ## Consequences
