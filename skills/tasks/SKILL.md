@@ -49,7 +49,7 @@ directory.
 status: todo                              # todo | doing
 deps: [Tc9wdr, billing#Tm3xaj]              # optional
 due: 2026-11-07                           # optional
-tags: [backend, size-s]                   # optional, but carry a size
+tags: [backend, size-s]                   # holds a size tag (see Size)
 ---
 # Fix login timeout
 
@@ -68,14 +68,10 @@ The concrete next step.
 Keep the front matter to those keys. Add another one only when the user asks
 for it. Sections are optional: a fresh task may be just a title and a Goal.
 
-**Size.** Every task you create or update carries one size tag: the time it
-needs from someone who knows the code.
-
-- `size-xs`: under an hour
-- `size-s`: a few hours
-- `size-m`: about a day
-- `size-l`: several days
-- `size-xl`: more than a week
+**Size.** Every task you create or update carries one size tag. The size
+tags and the time each one stands for are listed in `README.template.md` in
+this skill's directory. They live there so that people who read
+`.tasks/README.md` have them too.
 
 Estimate it from the Goal and Next, and say the size you chose when you tell
 the user about the task. When you update a task that has none, add one. Change
