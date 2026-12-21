@@ -1,6 +1,7 @@
 #!/bin/sh
 # Runs the session hook in projects whose README is at each format, and checks
-# the line it prints about the format (ADR 0007).
+# the line it prints about the format (ADR 0007). Also checks the line that
+# points to .tasks/POLICY.md.
 hook=$(cd "$(dirname "$0")/.." && pwd)/hooks/session-start.sh
 ours=$(sed -n '1s/^<!-- tasks-format: \([0-9]*\.[0-9]*\);.*/\1/p' "$(dirname "$hook")/../skills/tasks/README.template.md")
 major=${ours%.*} minor=${ours#*.}

@@ -1,8 +1,7 @@
 #!/bin/sh
-# Every version of the README template is kept in skills/tasks/readme-versions/,
-# numbered in order, so that a project's README can be matched against it
-# (ADR 0007). The current template must be the newest of them: a change to the
-# template adds the next number.
+# Checks that README.template.md is the newest version kept in readme-versions/
+# (ADR 0007). A change to the template adds the next number. Also checks that
+# the template starts with a format marker that the session hook can read.
 cd "$(dirname "$0")/../skills/tasks" || exit 1
 newest=$(ls readme-versions/*.md | sort | tail -1)
 if ! cmp -s README.template.md "$newest"; then
