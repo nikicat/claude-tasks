@@ -71,8 +71,7 @@ adds an entry above the diagonal:
 - **R5:** Components expose themselves to styling only through the DP8 hooks
   (`data-part` and state attributes), never through their class names, which
   stay internal. Without this, FR8 would break whenever DP5 or DP6 changes
-  its markup. FR8 still depends on DP5 and DP6 for the hooks, but those
-  entries are below the diagonal.
+  its markup.
 
 ## Level 2
 
@@ -187,7 +186,7 @@ level 1's FR6←DP2.
 |---|---|---|---|
 | FR7.1 | Follow the system by default | DP7.1 | The `auto` mode (ui.md, "Theme") |
 | FR7.2 | Let the user override | DP7.2 | The theme switch in the header (ui.md, "Theme") |
-| FR7.3 | Remember the choice | DP7.3 | A per-browser preference (ui.md, "Theme"). The script that applies it is a file because the CSP allows no inline script (pv.md, "Server (security)"). If storage is unavailable, fall back to `auto` |
+| FR7.3 | Remember the choice | DP7.3 | A per-browser preference (ui.md, "Theme"), applied before first paint by a script in the page's head. The script is a file, because the CSP allows no inline script (pv.md, "Server (security)"). If storage is unavailable, the theme is `auto` |
 | FR7.4 | Switch every visual together | DP7.4 | Semantic CSS custom properties for every visual value (ui.md, "Customizing the look"). Rule R2 bans raw visual values in components |
 
 ```
