@@ -11,11 +11,12 @@ follow format 2.1. Each project is its own change, reviewed by its owners.
 Tasks get size tags when next touched, as the size rule says.
 
 ## State
-Two projects are upgraded in their working trees, not committed: this one,
-whose README was an unedited copy, and the one with the most local README
-edits. Its edits were checked against the nearest template; only its own
-tag rule went to `POLICY.md`, since the skill now says the rest.
+Two projects are upgraded. This one, whose README was an unedited copy, in
+bcf555c. The one with the most local README edits in a commit of its own:
+its edits were checked against the nearest template, and only its own tag
+rule went to `POLICY.md`, since the skill now says the rest. Its 82 tasks
+that said `status: blocked` say `status: todo` (the 2.0 step).
 
 ## Next
-Have the user review that upgrade, then run it in the other projects. The
-session hook in each one says what it needs.
+Run the upgrade in the other projects, one change each. The session hook in
+each one says what it needs.
