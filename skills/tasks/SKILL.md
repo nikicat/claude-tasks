@@ -219,7 +219,7 @@ states:
 ([ADR 0005](${CLAUDE_PLUGIN_ROOT}/docs/adr/0005-blocked-is-derived.md)).
 The task list gives them in its `planning` column (see "Overview and
 planning"). Never write `status: blocked`. A file that still has it reads as
-`todo`. Change it to `todo` when you next touch the file.
+`todo`. The upgrade to 2.0 rewrites it (see "History").
 
 ## Operations (in one project)
 
@@ -318,9 +318,8 @@ before:
   it waits on, and the wait isn't in `deps`, keep the reason in the body.
 - **2.1** ([ADR 0007](${CLAUDE_PLUGIN_ROOT}/docs/adr/0007-format-version-and-project-policy.md)):
   the README carries the marker and is generated, the project's own rules go
-  in `POLICY.md`, and every task carries a size tag. Upgrade: bring the
-  README up to date (below). Tasks get their size tag when they are next
-  created or updated, as Size says, so the upgrade doesn't touch them.
+  in `POLICY.md`, and every task carries a size tag. Upgrade: none. Tasks get
+  their size tag when they are next created or updated, as Size says.
 
 ### Upgrade
 
@@ -344,9 +343,9 @@ on yes:
    - **It matches none:** the project edited it. Diff it against each
      version and take the nearest, the one with the fewest changed lines.
      Show the user that diff, and propose where each of the project's own
-     lines goes: a rule into `POLICY.md`, worded as a rule, and wording that
-     the current template already covers nowhere. On yes, write `POLICY.md`
-     (add to it if it exists), then replace the README with
+     lines goes. A rule goes into `POLICY.md`, worded as a rule. A line whose
+     content the current template already covers is dropped. On yes, write
+     `POLICY.md` (add to it if it exists), then replace the README with
      `README.template.md`.
 3. Tell the user the project is at the new version, and what changed.
 
