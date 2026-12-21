@@ -1,6 +1,6 @@
 ---
 name: tasks
-description: Track tasks as plain Markdown files in each project's `.tasks/`. One file per open task, deleted when done; with git, history is the archive. Cross-project deps via `name#Tid`, and an overview across all the user's projects. Promotes ad-hoc work to a tracked task when it outgrows the session. Use when the user wants to add, list, start, or finish a task, or make one wait on another, asks "what's open/next", wants to plan their day/week across projects, wants task tracking set up in a project, references a task id like T7kq2x, api#Tm3xaj or owner/repo#Tm3xaj, or when working in a project that has `.tasks/`.
+description: Track tasks as plain Markdown files in each project's `.tasks/`. One file per open task, deleted when done; with git, history is the archive. Cross-project deps via `name#Tid`, and an overview across all the user's projects. Promotes ad-hoc work to a tracked task when it outgrows the session. Use when the user wants to add, list, start, or finish a task, or make one wait on another, asks "what's open/next", wants to plan their day/week across projects, wants task tracking set up in a project, references a task id like T7kq2x, api#Tm3xaj or someone-else/lib#Tm3xaj, or when working in a project that has `.tasks/`.
 ---
 
 # Tasks as files
@@ -436,8 +436,8 @@ a commit. Here `$d` is the directory of the project that the ref names. For a
 ref like `T7kq2x`, `$d` is the task's own project. For a ref like
 `billing#T7kq2x`, look `$d` up with the `projects` command. It prints every
 project under the root, including those with no open tasks, with its path and
-its name, such as `acme/billing`. When the ref leaves out the owner, add the
-referring repo's owner (see below). Then look the name up:
+its name, such as `acme/billing`. When the ref leaves out the namespace, add
+the referring repo's namespace (see below). Then look the name up:
 
 ```sh
 d="$ROOT/$(node "${CLAUDE_PLUGIN_ROOT}/dashboard/dist/server.mjs" projects "$ROOT" \
@@ -469,14 +469,15 @@ appending to Decisions or Ruled out. A task that isn't committed yet belongs
 to the user.
 
 **Names from the remote.** A git checkout is named by its origin remote, as
-`owner/repo`, because directory names don't reliably match remote names
-(`acme-tracing` may be a clone of `tracing`). A checkout with no remote keeps
-its directory name. References use the remote's forms:
+`namespace/repo`, because directory names don't reliably match remote names
+(`acme-tracing` may be a clone of `tracing`). The namespace is the user or
+organization that owns the remote, such as `acme`. A checkout with no remote
+keeps its directory name. References use the remote's forms:
 
-- Same owner as this repo: `billing#T7kq2x`. This is the usual form.
-- Different owner: `someone-else/lib#T7kq2x`. Use it only when the
-  owner differs from the current repo's. A personal tasks repo under another
-  owner refers to its umbrellas' steps this way.
+- Same namespace as this repo: `billing#T7kq2x`. This is the usual form.
+- Different namespace: `someone-else/lib#T7kq2x`. Use it only when the
+  namespace differs from the current repo's. A personal tasks repo in another
+  namespace refers to its umbrellas' steps this way.
 
 The task list uses these names. The clones of one remote, such as
 worktree-style copies of a repo, share one name. A fork has a remote of its
