@@ -47,7 +47,8 @@ All views share one frame:
 ## Views
 
 There are three views over one task set: List, Strata and the Task view
-(information axiom). There is no board, no global graph and no chain view.
+(information axiom). There is no kanban board, no global graph and no chain
+view.
 
 ### List (`/`)
 
@@ -71,10 +72,11 @@ holds under Group by Umbrella.
 
 One line per task, in one **lane** per project. Within a lane, the rows
 follow the dependency chains depth first, so a chain reads top to bottom.
-A task comes after all of its deps in the lane. When the last of them is
-drawn, the tasks that waited only for it come next, in rank order, and each
-one's own chain is drawn before the next of them starts. Tasks with no dep in
-the lane also go by rank. Deps in other lanes do not move a row. A row looks
+A task comes after all of its deps in the lane. When a task is drawn, the
+tasks that wait on it, and have no other dep in the lane left to draw, come
+right after it, in rank order. Each of them is followed
+by its own chain before the next one starts. Tasks with no dep in the lane
+also go by rank. Deps in other lanes do not move a row. A row looks
 like a List row (status shape, id, title, tags, open relations), indented by
 its stratum, one `--size-strata-step` per stratum (see "Customizing the
 look"). The row counts its open deps (`waits on N`) but does not name them.
@@ -87,10 +89,11 @@ A project's lane **folds** to its heading, so a few projects can be compared
 without hiding the others. A click, `Enter` or `Space` on the heading folds
 the lane or unfolds it, and `fold=<project path>`, repeated, keeps the folded
 lanes in the URL. A folded heading keeps its counts. Folding only shortens what
-is drawn. `[`, `]` and `n` skip the folded rows, and so does the scale. The
-legend counts their related tasks as hidden. Selecting a task in a folded
-lane, from the search or the pane, unfolds the lane, so the selected row is
-always drawn. Folding the lane that holds the selection keeps the selection.
+is drawn. `[`, `]`, `n` and `N` skip the folded rows, and the scale spans
+only the drawn rows. Their related tasks count as hidden (see "Selection and
+highlighting", step 4). Selecting a task in a folded lane, from the search
+or the pane, unfolds the lane, so the selected row is always drawn. Folding
+the lane that holds the selection keeps the selection.
 
 ### Task view (`/t/<project path>/<id>`)
 
@@ -380,4 +383,4 @@ keeps a styling contract that a user stylesheet can rely on.
 | Filters match nothing | "No tasks match", with a *Clear filters* button |
 | `sel` or the Task view's URL points to a task that's gone (after a Rescan or reload), or to no task at all | Pane or Task view: "This task is no longer open (closed, renamed, or its file was removed)" |
 | Server unreachable on Rescan | Error toast; the last snapshot stays visible |
-| A file or ref with a problem (data.md, "Snapshot (server → client)" and "Resolution") | A warning badge with the problem count on the project in the rail and in its group's or lane's heading. A cycle is not a problem. The Cycle lane shows it with its own warning (see "Strata") |
+| A file or ref with a problem (data.md, "Input" and "Resolution") | A warning badge with the problem count on the project in the rail and in its group's or lane's heading. A cycle is not a problem. The Cycle lane shows it with its own warning (see "Strata") |
