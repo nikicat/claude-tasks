@@ -290,10 +290,10 @@ marker on the first line of `.tasks/README.md`:
 <!-- tasks-format: MAJOR.MINOR; ... -->
 ```
 
-The skill's version is the marker on the first line of `README.template.md`
-in this skill's directory. A README with no marker is at format 1.0.
-The version changes only when what a project carries changes meaning, not
-with the plugin's version ([ADR 0007](${CLAUDE_PLUGIN_ROOT}/docs/adr/0007-format-version-and-project-policy.md)).
+The skill's format version is the marker on the first line of
+`README.template.md` in this skill's directory. A README with no marker is
+at format 1.0. The version changes only when what a project carries
+changes meaning, not with the plugin's version ([ADR 0007](${CLAUDE_PLUGIN_ROOT}/docs/adr/0007-format-version-and-project-policy.md)).
 A minor gap is safe to ignore: an older skill can work with files of a newer
 minor version. A major gap is not: an older skill would misread them.
 
@@ -352,8 +352,7 @@ on yes:
 3. Tell the user the project is at the new version, and what changed.
 
 A project shared with others is upgraded by one change that its owners
-review, like any other. Teammates whose plugin is a minor version behind
-keep working; those a major version behind need to update it first.
+review, like any other.
 
 ## Overview and planning (all projects)
 

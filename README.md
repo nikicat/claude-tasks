@@ -30,8 +30,9 @@ checks that the skill agrees with the dashboard.
 - **Every session start, compaction included:** a hook lists the open tasks
   of the project, so Claude knows the context without being told. The hook
   picks the nearest project, starting from the session's directory and going
-  up. It also says when the project's format differs from the plugin's, and
-  Claude proposes the upgrade.
+  up. It also says when the project's format version differs from the
+  skill's. Claude then proposes an upgrade of the project, or an update of
+  the plugin.
 - **During work:** Claude proposes a task when ad-hoc work outgrows the
   session, and keeps the current task's file up to date at checkpoints.
 - **Planning:** "plan my week" scans every project in the directory that holds

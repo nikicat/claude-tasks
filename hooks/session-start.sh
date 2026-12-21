@@ -46,7 +46,7 @@ format_gap() {
   echo "This project's task format is $shown, and the tasks skill's is $ours. The project is $gap, so do what the tasks skill's \"Format\" section says for that gap."
 }
 format_gap
-[ -f "$tasks/POLICY.md" ] && echo "This project has its own rules in .tasks/POLICY.md: read it before you create or edit tasks."
+[ -f "$tasks/POLICY.md" ] && echo "This project has its own rules in .tasks/POLICY.md. Read it whenever you work with the project's tasks."
 
 # hooks.json passes "compact" after a compaction.
 if [ "$1" = compact ]; then
