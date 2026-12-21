@@ -137,7 +137,7 @@ type Visibility =
 ```
 
 - **Identifying.** The URL identifies a project by its path relative to the
-  scan root (`svc-symbiosis-api-pr262`, `perp-deploy/vendor/perpbot`, `.` for
+  scan root (`api-pr262`, `deploy/vendor/sdk`, `.` for
   the root itself), as the snapshot gives it (data.md), not by its name. Each
   path is its own parameter, so a path with a comma needs no escaping beyond
   URL encoding. `show` and `hide` never appear together.

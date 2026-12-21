@@ -23,7 +23,7 @@ describe('view search', () => {
   });
 
   it('reads the selection as a project path and an id, the root project included', () => {
-    expect(read('?sel=perp-deploy/vendor/perpbot/7kq2x').sel).toEqual({ project: 'perp-deploy/vendor/perpbot', id: '7kq2x' });
+    expect(read('?sel=deploy/vendor/sdk/7kq2x').sel).toEqual({ project: 'deploy/vendor/sdk', id: '7kq2x' });
     expect(read('?sel=./0007').sel).toEqual({ project: '.', id: '0007' });
     expect(stringifySearch({ sel: read('?sel=./0007').sel! })).toBe('?sel=.%2F0007');
   });

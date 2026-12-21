@@ -15,5 +15,6 @@ with a pointer to it. Its decision never changes.
 | [0004](0004-no-vcs-dependency.md) | No dependency on version control | Accepted; its search depth superseded by 0006 |
 | [0005](0005-blocked-is-derived.md) | Blocked is derived from the deps, not a status | Accepted |
 | [0006](0006-bounded-project-search.md) | The project search has a depth limit, 3 by default | Accepted |
+| [0007](0007-format-version-and-project-policy.md) | A format version in each project; project policy in POLICY.md | Proposed |
 
 Dashboard-specific design lives in [`docs/design/dashboard/`](../design/dashboard/README.md).

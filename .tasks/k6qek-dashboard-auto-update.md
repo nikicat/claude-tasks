@@ -29,8 +29,9 @@ and an edit.
 ## Next
 Choose the mechanism and record it in pv.md:
 - the browser polls the snapshot on an interval while the tab is visible,
-  reusing Rescan and the Scanner's mtime cache (a scan of /workspaces takes
-  300-330 ms, nearly all of it the recursive search, data.md); or
+  reusing Rescan and the Scanner's mtime cache (a scan of the user's
+  projects root takes 300-330 ms, nearly all of it the recursive search,
+  data.md); or
 - the server watches the project directories and pushes changes over
   server-sent events.
 Polling needs no new server parts. Watching reacts faster and costs no scans
