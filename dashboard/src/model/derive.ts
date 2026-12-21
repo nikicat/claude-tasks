@@ -64,8 +64,7 @@ function resolveAll(index: ProjectIndex, tasks: Task[]): Entry[] {
   });
 }
 
-// A todo task is ready when none of its deps is open, and blocked otherwise
-// (data.md, "Derived attributes").
+// Blocked and ready come from the deps, never from a stored status (ADR 0005).
 function planningStatus(task: Task, { deps }: Resolved): PlanningStatus {
   if (task.status.kind !== 'set') return 'other';
   if (task.status.status === 'doing') return 'doing';

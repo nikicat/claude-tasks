@@ -127,7 +127,8 @@ Instead:
 1. Turn it into an **umbrella task**. Keep its Goal and the Decisions or
    Ruled out entries that apply to the whole effort. Replace State and Next
    with a short note on how the steps fit together. It stays `todo`: its
-   deps make it blocked while any step is open (see Dependency state).
+   deps make it blocked while any step is open (see "Blocked and ready
+   come from the deps").
 2. File each step as **a new task** with its own id. Give each one its own
    Goal, and add `part of T7kq2x` (the umbrella's id) to its body. When one
    step has to wait for another, put that step in its `deps`.
@@ -218,10 +219,11 @@ states:
    If it is there, tell the user which depth would find it. Otherwise, tell
    the user that the dep names no project.
 
-**Blocked and ready come from the deps**, never from `status:`. The task
-list gives them in its `planning` column (see "Overview and planning"). Never
-write `status: blocked`. A file that still has it reads as `todo`. Change it
-to `todo` when you next touch the file.
+**Blocked and ready come from the deps**, never from `status:`
+([ADR 0005](${CLAUDE_PLUGIN_ROOT}/docs/adr/0005-blocked-is-derived.md)).
+The task list gives them in its `planning` column (see "Overview and
+planning"). Never write `status: blocked`. A file that still has it reads as
+`todo`. Change it to `todo` when you next touch the file.
 
 ## Operations (in one project)
 
@@ -371,8 +373,7 @@ attributes", rank). The columns are:
 - `project`: the project's directory under the root;
 - `id`: the task's id;
 - `planning`: `doing`, `ready`, `blocked` or `other`
-  (`${CLAUDE_PLUGIN_ROOT}/docs/design/dashboard/data.md`, "Derived
-  attributes");
+  ([ADR 0005](${CLAUDE_PLUGIN_ROOT}/docs/adr/0005-blocked-is-derived.md));
 - `waits-on`: the open tasks it waits on;
 - `needed-by`: the open tasks that wait on it;
 - `unresolved`: its deps that name no open task, with their state;

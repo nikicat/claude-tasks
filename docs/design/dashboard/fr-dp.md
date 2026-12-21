@@ -17,7 +17,7 @@ are as README.md defines them, under the independence axiom.
 |---|---|---|---|---|
 | FR1 | Acquire task data from the projects | DP1 | **Scanner**: project discovery plus task file parser, producing a snapshot on every page load or Rescan | CN1, CN6, CN8 |
 | FR2 | Resolve the relationships between tasks | DP2 | **Resolver**: ref parser plus an index of tasks by project key and id | CN3 |
-| FR3 | Derive planning attributes | DP3 | **Derivations**: pure functions for ready, stratum, rank and related set | CN3 |
+| FR3 | Derive planning attributes | DP3 | **Derivations**: pure functions for planning status, stratum, rank and related set | CN3 |
 | FR4 | Select which tasks are shown, and which one is selected | DP4 | **View state**: a typed URL search-param schema plus a filter predicate | CN2, CN4 |
 | FR5 | Arrange the shown tasks | DP5 | **Arrangements**: List (grouped) and Strata (indented by stratum) renderers | CN1, CN3 |
 | FR6 | Present one task in full | DP6 | **Task pane**: side panel and its maximized form, the Task view | CN5 |
@@ -57,8 +57,8 @@ The off-diagonal entries are:
 adds an entry above the diagonal:
 
 - **R1:** Derivations (DP3) never read view state (DP4). Filters narrow what
-  is *shown*. They never change a task's stratum, rank or ready state, which
-  are always computed over all scanned tasks.
+  is *shown*. They never change a task's stratum, rank or planning status,
+  which are always computed over all scanned tasks.
 - **R2:** Components take every visual value (colors, fonts, sizes,
   spacing, radii, shadows, opacity, durations) only from DP7 tokens. Layout
   units (`%`, `fr`, `ch`, viewport units) and turns are not visual values.
