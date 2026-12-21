@@ -80,7 +80,7 @@ needs from someone who knows the code.
 Estimate it from the Goal and Next, and say the size you chose when you tell
 the user about the task. When you update a task that has none, add one. Change
 it when the work turns out bigger or smaller. An umbrella's size counts only
-what is left in it beyond its subtasks (see "One task, one step"). Leave the
+what is left in it beyond its steps (see "One task, one step"). Leave the
 tag out only when the user says so, or when the project's `POLICY.md` sets
 another rule.
 
@@ -131,13 +131,13 @@ Instead:
 2. File each step as **a new task** with its own id. Give each one its own
    Goal, and add `part of T7kq2x` (the umbrella's id) to its body. When one
    step has to wait for another, put that step in its `deps`.
-3. List every subtask in the umbrella's `deps`. The umbrella is then
+3. List every step in the umbrella's `deps`. The umbrella is then
    **ready** when they are all closed. Close it after a final check that the
    overall Goal is met.
 
-Each subtask is then closed with the change that finishes it. Don't close
+Each step is then closed with the change that finishes it. Don't close
 the steps in a checklist inside the umbrella. A step found later becomes
-another subtask, added to the umbrella's `deps`. Do the split as soon as the
+another step, added to the umbrella's `deps`. Do the split as soon as the
 steps are known, often when the task is first planned. Don't wait until
 several steps are already done. It is the "scope grew" signal from the
 promotion list above, applied to an existing task, so it needs no approval.
@@ -196,9 +196,9 @@ node "${CLAUDE_PLUGIN_ROOT}/dashboard/dist/server.mjs" list "$ROOT" \
 **A personal tasks project** (say `tasks`, anywhere under the projects root,
 usually private) holds two kinds of task: work that isn't tied to any project,
 and umbrella tasks (see "One task, one step") that span projects. Such an umbrella
-lists its per-project subtasks in `deps` with references, so it shows as ready
-once they are all closed. Each subtask says `part of tasks#Th4tzb` in its
-body. If the tasks project is private, leave that backlink out of subtasks in
+lists its steps in other projects in `deps` with references, so it shows as ready
+once they are all closed. Each step says `part of tasks#Th4tzb` in its
+body. If the tasks project is private, leave that backlink out of steps in
 shared projects, because others can't resolve it.
 
 **Dependency state** comes from the task list. A dep is in one of three
@@ -310,26 +310,27 @@ what to do for each gap:
 
 ### History
 
-Each version, and the step that brings a project's files to it from the one
+Each version, and the upgrade that brings a project's files to it from the one
 before:
 
 - **1.0:** every README without a marker. `status: blocked` was a status.
 - **2.0** ([ADR 0005](${CLAUDE_PLUGIN_ROOT}/docs/adr/0005-blocked-is-derived.md)):
-  blocked and ready come from the deps. Step: in each task file, rewrite
+  blocked and ready come from the deps. Upgrade: in each task file, rewrite
   `status: blocked` to `status: todo`. If its body doesn't already say what
   it waits on, and the wait isn't in `deps`, keep the reason in the body.
 - **2.1** ([ADR 0007](${CLAUDE_PLUGIN_ROOT}/docs/adr/0007-format-version-and-project-policy.md)):
   the README carries the marker and is generated, the project's own rules go
-  in `POLICY.md`, and every task carries a size tag. Step: upgrade the
-  README (below). Tasks get their size tag when they are next created or
-  updated, as Size says, so the step doesn't touch them.
+  in `POLICY.md`, and every task carries a size tag. Upgrade: bring the
+  README up to date (below). Tasks get their size tag when they are next
+  created or updated, as Size says, so the upgrade doesn't touch them.
 
 ### Upgrade
 
 An upgrade is one change in the project. Show the user what it will do, and
 on yes:
 
-1. Apply each step of the history after the project's version, in order.
+1. Apply the upgrade of each version in the history after the project's
+   version, in order.
 2. Upgrade the README. Every version of the template the skill has shipped
    is in `readme-versions/` in this skill's directory, oldest first. Compare
    the README with them, ignoring carriage returns:
@@ -478,7 +479,7 @@ its directory name. References use the remote's forms:
 - Same owner as this repo: `billing#T7kq2x`. This is the usual form.
 - Different owner: `someone-else/lib#T7kq2x`. Use it only when the
   owner differs from the current repo's. A personal tasks repo under another
-  owner refers to its subtasks this way.
+  owner refers to its umbrellas' steps this way.
 
 The task list uses these names. The clones of one remote, such as
 worktree-style copies of a repo, share one name. A fork has a remote of its

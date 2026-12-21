@@ -104,9 +104,10 @@ stratum, planning status and related set.
 - **Duplicate ids** in a project: the scanner keeps both files, and
   resolution gives each a `duplicate-id` problem. A ref resolves to the first
   by file name.
-- **Umbrella:** a task that is the target of at least one `partOf` ref from
-  an open task. Its *steps* are those tasks. An umbrella's open deps are
-  normally its steps, but steps come from `partOf`, not from `deps`.
+- **Umbrella:** SKILL.md, "One task, one step" says what an umbrella and its
+  *steps* are. The dashboard recognizes an umbrella as the target of at least
+  one `partOf` ref from an open task, and those tasks are its steps. Steps
+  come from `partOf`, not from the umbrella's `deps`.
   A task with several `partOf` refs has a **primary umbrella**: the first
   one in body order that resolves. It is grouped under that one only, and
   the others are listed in `umbrella.also`.
