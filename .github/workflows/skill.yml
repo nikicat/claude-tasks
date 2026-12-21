@@ -1,0 +1,15 @@
+# The tasks skill's checks: the session hook is POSIX sh, and every version of
+# the README template is kept for the upgrade of old READMEs (ADR 0007).
+name: skill
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: sh test/readme-versions.sh
+      - run: sh test/session-start.sh

@@ -1,6 +1,6 @@
 ---
 status: todo
-deps: [T582ar, Tm9mf7, Ta6mk5, T54qbw]
+deps: [T54qbw]
 tags: [skill, size-xs]
 ---
 # Projects carry a format version, and their own rules in POLICY.md
@@ -15,6 +15,7 @@ Done means ADR 0007 is accepted, its parts are built, and the projects under
 the user's projects root carry the current format.
 
 ## State
-Umbrella. T582ar adds the marker, the format history and POLICY.md to the
-skill; Tm9mf7 makes the hook compare versions; Ta6mk5 upgrades READMEs that
-have no marker; T54qbw upgrades the user's projects.
+Umbrella. ADR 0007 is accepted, and the plugin parts are built (plugin
+0.7.0): the template's marker and `readme-versions/`, SKILL.md's "Project
+policy" and "Format", and the hook's version check. T54qbw upgrades the
+user's projects.

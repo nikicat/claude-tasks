@@ -1,6 +1,6 @@
 # ADR 0007: A format version in each project, and project policy in a file of its own
 
-Status: Proposed · 2026-12-21
+Status: Accepted · 2026-12-21
 
 ## Context
 
@@ -60,11 +60,14 @@ follow an older format learns of the change only if someone reads the skill.
     skill keeps working;
   - the project is a major version ahead: the plugin must be updated before
     the skill edits tasks.
-- **A README with no marker is matched against the past templates.** The
-  plugin ships the hash of each past version of the template. A README that
-  matches one is an unedited copy and is replaced. A README that matches none
-  has local edits: Claude shows them against the nearest template and
-  proposes moving them to `POLICY.md`.
+- **A README is matched against the past templates before it is
+  replaced.** The plugin ships the text of every version of the template,
+  not just a hash: showing local edits needs the nearest template's text, an
+  installed plugin may not be a git checkout, and `cmp` is POSIX where
+  `sha256sum` is not. A README that matches one is an unedited copy and is
+  replaced. A README that matches none has local edits, whether it has no
+  marker or someone edited it after all: Claude shows them against the
+  nearest template and proposes moving them to `POLICY.md`.
 - **`POLICY.md` is prose for Claude to follow,** with no schema. If the hook
   or the dashboard ever needs a setting from it, that setting goes in front
   matter then.
@@ -77,8 +80,8 @@ follow an older format learns of the change only if someone reads the skill.
   `POLICY.md`.
 - Every existing project starts with no marker, and its first upgrade asks
   about any local edits once.
-- The plugin keeps the template hashes for as long as it upgrades unmarked
-  READMEs.
+- The plugin keeps every version of the template, a few kilobytes each, and
+  a check fails when the template changes without a new version kept.
 - Size stays a tag (`size-s`). A front matter key (`size: s`) would be
   cleaner, and the dashboard could sort by it, but older skills would drop
   it, so it would need a major format bump and a migration of the tags already written. This record's upgrade

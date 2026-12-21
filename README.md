@@ -16,15 +16,20 @@ date while you work. There is no database and no service.
 
 The rules for the file format and the workflow are in
 [`skills/tasks/SKILL.md`](skills/tasks/SKILL.md). A short quick reference,
-[`skills/tasks/README.template.md`](skills/tasks/README.template.md), is copied
-into each project as `.tasks/README.md`.
+[`skills/tasks/README.template.md`](skills/tasks/README.template.md), is
+generated into each project as `.tasks/README.md`, with the version of the
+format on its first line. A project's own rules, such as its tags, go in
+`.tasks/POLICY.md` ([ADR 0007](docs/adr/0007-format-version-and-project-policy.md)).
+`sh test/readme-versions.sh` and `sh test/session-start.sh` check the template
+and the session hook.
 
 ## What the plugin does
 
 - **Every session start, compaction included:** a hook lists the open tasks
   of the project, so Claude knows the context without being told. The hook
   picks the nearest project, starting from the session's directory and going
-  up.
+  up. It also says when the project's format differs from the plugin's, and
+  Claude proposes the upgrade.
 - **During work:** Claude proposes a task when ad-hoc work outgrows the
   session, and keeps the current task's file up to date at checkpoints.
 - **Planning:** "plan my week" scans every project in the directory that holds
