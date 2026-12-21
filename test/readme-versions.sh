@@ -9,6 +9,6 @@ if ! cmp -s README.template.md "$newest"; then
   echo "README.template.md differs from $newest: copy it to readme-versions/$(printf %02d $((${n#0} + 1))).md" >&2
   exit 1
 fi
-# The marker's version, which the session hook reads, has the form MAJOR.MINOR.
-head -1 README.template.md | grep -q '^<!-- tasks-format: [0-9][0-9]*\.[0-9][0-9]*; ' \
+. ../../hooks/format-version.sh
+[ -n "$(format_version README.template.md)" ] \
   || { echo "README.template.md does not start with the tasks-format marker" >&2; exit 1; }
