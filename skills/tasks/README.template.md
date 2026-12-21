@@ -16,7 +16,7 @@ id. A reference to it is written `Txxxxx`.
 status: todo                   # todo | doing
 deps: [Tc9wdr, other#Tm3xaj]   # optional: the tasks this one waits on
 due: 2026-11-07                # optional
-tags: [backend]                # optional
+tags: [backend, size-s]        # optional; a size tag is expected
 ---
 # Title
 
@@ -26,6 +26,10 @@ tags: [backend]                # optional
 ## State
 ## Next
 ```
+
+A task's size tag is the time it needs from someone who knows the code:
+`size-xs` (under an hour), `size-s` (a few hours), `size-m` (about a day),
+`size-l` (several days) or `size-xl` (more than a week).
 
 ## Closing a task
 

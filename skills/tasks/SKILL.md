@@ -48,7 +48,7 @@ directory.
 status: todo                              # todo | doing
 deps: [Tc9wdr, billing#Tm3xaj]              # optional
 due: 2026-11-07                           # optional
-tags: [backend]                           # optional
+tags: [backend, size-s]                   # optional, but carry a size
 ---
 # Fix login timeout
 
@@ -66,6 +66,22 @@ The concrete next step.
 
 Keep the front matter to those keys. Add another one only when the user asks
 for it. Sections are optional: a fresh task may be just a title and a Goal.
+
+**Size.** Every task you create or update carries one size tag: the time it
+needs from someone who knows the code.
+
+- `size-xs`: under an hour
+- `size-s`: a few hours
+- `size-m`: about a day
+- `size-l`: several days
+- `size-xl`: more than a week
+
+Estimate it from the Goal and Next, and say the size you chose when you tell
+the user about the task. When you update a task that has none, add one. Change
+it when the work turns out bigger or smaller. An umbrella's size counts only
+what is left in it beyond its subtasks (see "One task, one step"). Leave the
+tag out only when the user says so, or when the project's README sets another
+rule.
 The body is a snapshot of the current state, not a log. Rewrite State and
 Next; don't append diary entries.
 
