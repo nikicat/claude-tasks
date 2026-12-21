@@ -15,10 +15,8 @@ app and the server's `json`, `list` and `projects` commands use them.
 - `src/model/` is pure code.
 - `src/server/` runs only in Node.
 - `src/web/` runs only in the browser.
-- `test/` builds the fixture projects and graphs that tests share.
+- `test/` holds the helpers that tests share (§ Tests).
 - `dist/` is the committed build output (§ Build and distribution).
-
-The DP → PV table names the modules that realize each DP.
 
 ## DP → PV
 
@@ -33,7 +31,7 @@ The DP → PV table names the modules that realize each DP.
 | DP5 Arrangements | `web/arrange.ts` turns the shown tasks into List sections or Strata lanes. `ListView.tsx` and `StrataView.tsx` render them through `RowList.tsx`: one React Aria `GridList` in a `Virtualizer`, whose single selection is the URL's `sel`. The page-wide keymap is `web/hotkeys.ts`, and `web/row-nav.ts` moves the grid's focus |
 | DP6 Task pane | `TaskPane.tsx`, with a side and a page variant that the route chooses. **react-markdown** + **remark-gfm** (raw HTML off) and our own small remark plugins (`web/markdown.ts`): one links task refs, one drops the title heading that the pane shows on its own. A modal dialog holds the pane on narrow screens |
 | DP7 Theme system | `styles/tokens.css` (ui.md, "Customizing the look"). `ThemeSwitch.tsx` is a three-way toggle group. `web/theme.ts` keeps the choice, and `web/public/theme.js` applies it (fr-dp.md, DP7.3). `stylelint.config.js`, run by `npm run lint:css`, forbids raw visual values outside `tokens.css` (fr-dp.md, R2) |
-| DP8 Styling contract | Every component sets `data-part` and its state attributes (fr-dp.md, R5), and `styles/app.css` selects on them (see "Frontend stack", Styling). A test opens each view with a task open, and checks that the main parts of each view are rendered (`views.test.tsx`). `server/http.ts` serves the user stylesheet as `/user.css` (ui.md, "Customizing the look"), and `index.html` links it |
+| DP8 Styling contract | Every component sets `data-part` and its state attributes (fr-dp.md, R5), and `styles/app.css` selects on them (ui.md, "Customizing the look"). A test opens each view with a task open, and checks that the main parts of each view are rendered (`views.test.tsx`). `server/http.ts` serves the user stylesheet as `/user.css` (ui.md, "Customizing the look"), and `index.html` links it |
 
 ## Frontend stack
 
@@ -50,8 +48,8 @@ router, a store and a virtual list.
 | Data fetching | TanStack Router loader (no separate cache library) |
 | UI components | **React Aria Components** (§ UI components) |
 | Markdown | react-markdown + remark-gfm |
-| Styling | Plain CSS in `@layer app`, selecting on `data-part` and state attributes, plus tokens. No CSS Modules: the hooks the user styles are the ones the app styles |
-| Tests | Vitest for everything: model, scanner (fixture projects), components (Testing Library) |
+| Styling | Plain CSS in `@layer app`, plus tokens, with no CSS Modules. It selects on the parts and states of the styling contract (ui.md, "Customizing the look") |
+| Tests | Vitest (§ Tests) |
 
 No graph or layout library is needed: Strata is rows with an indent.
 Svelte 5 and Solid were considered. They're lighter, but their router and
@@ -76,7 +74,7 @@ The design needs these components:
 How the candidates cover them (all unstyled and accessible; styling stays
 ours, through tokens):
 
-| Library (latest) | U1 | U2 | U3 | U4 | U5 | U6 | U7 | Missing pieces we'd build or add |
+| Library (latest on 2026-12-02) | U1 | U2 | U3 | U4 | U5 | U6 | U7 | Missing pieces we'd build or add |
 |---|---|---|---|---|---|---|---|---|
 | radix-ui 1.8.1 | ✓ | ✓ | – | – | ✓ | ✓ | ✓ | Combobox (add cmdk 1.1.1); the whole row collection: roving focus, selection, typeahead, ARIA grid semantics, plus TanStack Virtual |
 | @base-ui/react 1.9.0 | ✓ | ✓ | ✓ | – | ✓ | ✓ | ✓ | The row collection, as above |
@@ -158,4 +156,7 @@ command on `PATH`.
   is done by hand in a browser, because jsdom has no cascade layers. It checks
   that a user stylesheet rule beats an app rule without `!important`.
 - PV-T4, CI: the checks in `.github/workflows/dashboard.yml`.
+
+`test/captures.ts` returns the first capture group of each match of a regex.
+Tests use it to read lists out of a doc or out of the source.
 
