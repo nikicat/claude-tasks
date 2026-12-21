@@ -137,12 +137,12 @@ print the task graph, the task list and the project list instead.
 
 The tasks skill reads `list` and `projects`. Their lines are plain text, so
 that the skill needs no JSON tool such as `jq`. The skill reads their columns
-by position. `server/skill-columns.test.ts` checks the skill's commands
-against the headers. It also checks that the skill decodes the paths as `list`
-encodes them. A tab or a line break in a name would split a line, so a
-directory or task file whose name holds one never reaches the `list` or
-`projects` text. The project search skips such a directory, and the scanner
-reports such a task file as a problem (data.md, "Input").
+by position, and it decodes the paths that `list` encodes. A tab or a line
+break in a name would split a line, so a directory or task file whose name
+holds one never reaches the `list` or `projects` text. The project search skips
+such a directory, and the scanner reports such a task file as a problem
+(data.md, "Input"). `server/skill.test.ts` checks that the skill agrees with
+the dashboard.
 
 The plugin's launcher is the `/tasks:dashboard` slash command
 (`commands/dashboard.md`), and the skill points to it. There is no shell

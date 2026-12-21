@@ -1,14 +1,16 @@
-// The tasks skill reads the columns of `list` and `projects` by position, and
-// decodes the paths that `list` encodes (docs/design/dashboard/pv.md, "CLI and
-// plugin integration"). It also writes the refs that the dashboard parses
-// (docs/design/dashboard/data.md, "Ref grammar").
+// This test checks that the tasks skill agrees with the dashboard. The skill
+// lists the columns of `list` in order. It reads the columns of `list` and
+// `projects` by position, and it decodes the paths as `list` encodes them
+// (docs/design/dashboard/pv.md, "CLI and plugin integration"). Its examples of
+// refs cover each form that the dashboard reads (docs/design/dashboard/data.md,
+// "Ref grammar").
 
 import { readFileSync } from 'node:fs';
 
 import { describe, expect, it } from 'vitest';
 
 import { graph, task } from '../../test/graphs.ts';
-import { RefText } from '../model/refs.ts';
+import { Ref, RefText } from '../model/refs.ts';
 import { projectListText, taskListText } from './task-list.ts';
 
 const SKILL = readFileSync(new URL('../../../skills/tasks/SKILL.md', import.meta.url), 'utf8');
@@ -25,6 +27,7 @@ describe('the tasks skill', () => {
 
   it('reads the columns it means by position', () => {
     expect(SKILL).toContain(`$${field('project')} == "acme-billing" && $${field('id')} == "T7kq2x"`);
+    expect(SKILL).toContain(`NR == 1 || $${field('project')} == "acme-billing"'`);
     expect(SKILL).toContain(`| cut -f${field('file')} |`);
     expect(SKILL).toContain(`$${field('file')} == "acme-billing/.tasks/7kq2x-fix-login.md"`);
     expect(SKILL).toContain(
@@ -36,7 +39,7 @@ describe('the tasks skill', () => {
   it('writes refs in each form the dashboard reads', () => {
     const examples = [...SKILL.matchAll(/^- [^`\n]+: `([^`]+)`\./gm)].map(([, ref = '']) => ref);
     const kinds = examples.map((ref) => RefText.parse(ref).kind);
-    expect(new Set(kinds)).toEqual(new Set(['local', 'sameNamespace', 'qualified']));
+    expect(new Set(kinds)).toEqual(new Set(Ref.options.map((option) => option.shape.kind.value)));
   });
 
   it('decodes the paths as list encodes them', () => {
