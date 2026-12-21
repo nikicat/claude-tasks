@@ -9,17 +9,15 @@ each project's `.tasks/`. Ids drawn before the skill excluded `i l o u`
 is reported as a `bad-task-file` problem when its prefix is not an id, or when
 its name holds a tab or a line break (pv.md, "CLI and plugin integration").
 The front matter is YAML, parsed and checked (pv.md, DP1). SKILL.md, "Layout"
-lists its keys. Each key is optional, and the reader reads them as follows:
+lists its keys, and each key is optional. The reader treats two of them in its
+own way:
 
-- `status`: `blocked` reads as todo (ADR 0005). Anything else is kept as
-  written.
-- `deps`: a list of refs.
-- `tags`: a list.
-- `due`: ignored (C7).
+- `status: blocked` reads as todo (ADR 0005).
+- `due` is ignored (C7).
 
-A front-matter value the reader cannot use keeps a state of its own instead of
-raising a problem. An unknown status is kept as written, and a key the format
-does not define is kept in `extra` (ADR 0001). A problem is reported for
+A status that the format does not define raises no problem. It is kept as
+written. A key that the format does not define raises no problem either. It is
+kept in `extra` (ADR 0001). A problem is reported for
 invalid YAML or a wrong shape (`bad-front-matter`), for a dep that is not a ref
 (`bad-ref`), for a file without front matter (`no-front-matter`) and for a task
 without a title (`no-title`). A task with `bad-front-matter` keeps its title
