@@ -1,6 +1,6 @@
 ---
 name: tasks
-description: Track tasks as plain Markdown files in each project's `.tasks/`. One file per open task, deleted when done; with git, history is the archive. Cross-project deps via `name#Tid`, and an overview across all the user's projects. Promotes ad-hoc work to a tracked task when it outgrows the session. Use when the user wants to add, list, start, or finish a task, or make one wait on another, asks "what's open/next", wants to plan their day/week across projects, wants task tracking set up in a project, references a task id like T7kq2x, api#Tm3xaj or owner/repo#Tm3xaj, or when working in a project that has `.tasks/`.
+description: Track tasks as plain Markdown files in each project's `.tasks/`. One file per open task, deleted when done; with git, history is the archive. Cross-project deps via `name#Tid`, and an overview across all the user's projects. Promotes ad-hoc work to a tracked task when it outgrows the session. Use when the user wants to add, list, start, or finish a task, or make one wait on another, asks "what's open/next", wants to plan their day/week across projects, wants task tracking set up in a project, references a task id like T7kq2x, api#Tm3xaj or someone-else/lib#Tm3xaj, or when working in a project that has `.tasks/`.
 ---
 
 # Tasks as files
@@ -13,10 +13,13 @@ everything that needs it is in "With git" at the end.
 
 **The projects root** is the directory that holds all the user's projects,
 such as `~/src` or `/workspaces`. The dashboard's commands below find a
-project down to a search depth below it. The user can set the depth, or
-`any`, in the `CLAUDE_TASKS_DEPTH` environment variable. There is no
-fixed default root. Use the directory the user names, or the one their memory
-or `CLAUDE.md` records. Otherwise ask once, suggest the directory above the
+project only down to a set number of levels below the root. That number is
+the search depth
+([ADR 0006](${CLAUDE_PLUGIN_ROOT}/docs/adr/0006-bounded-project-search.md)).
+The `--depth` option or the `CLAUDE_TASKS_DEPTH` environment variable sets
+it, to a number or to `any`. The `--help` output gives the default. There is
+no fixed default root. Use the directory the user names, or the one their
+memory or `CLAUDE.md` records. Otherwise ask once, suggest the directory above the
 current project, and offer to remember the answer. In the commands below,
 `$ROOT` stands for it. Write the path in its place. Write it as an absolute
 path, with `~` expanded, such as `/home/me/src`. The commands put `$ROOT` in
@@ -49,7 +52,7 @@ directory.
 status: todo                              # todo | doing
 deps: [Tc9wdr, billing#Tm3xaj]              # optional
 due: 2026-11-07                           # optional
-tags: [backend, size-s]                   # optional, but carry a size
+tags: [backend, size-s]                   # holds a size tag (see Size)
 ---
 # Fix login timeout
 
@@ -68,19 +71,15 @@ The concrete next step.
 Keep the front matter to those keys. Add another one only when the user asks
 for it. Sections are optional: a fresh task may be just a title and a Goal.
 
-**Size.** Every task you create or update carries one size tag: the time it
-needs from someone who knows the code.
-
-- `size-xs`: under an hour
-- `size-s`: a few hours
-- `size-m`: about a day
-- `size-l`: several days
-- `size-xl`: more than a week
+**Size.** Every task you create or update carries one size tag. The size
+tags and the time each one stands for are listed in `README.template.md` in
+this skill's directory. They live there so that people who read
+`.tasks/README.md` have them too.
 
 Estimate it from the Goal and Next, and say the size you chose when you tell
 the user about the task. When you update a task that has none, add one. Change
 it when the work turns out bigger or smaller. An umbrella's size counts only
-what is left in it beyond its subtasks (see "One task, one step"). Leave the
+what is left in it beyond its steps (see "One task, one step"). Leave the
 tag out only when the user says so, or when the project's `POLICY.md` sets
 another rule.
 
@@ -127,17 +126,18 @@ Instead:
 1. Turn it into an **umbrella task**. Keep its Goal and the Decisions or
    Ruled out entries that apply to the whole effort. Replace State and Next
    with a short note on how the steps fit together. It stays `todo`: its
-   deps make it blocked while any step is open (see Dependency state).
+   deps make it blocked while any step is open (see "Blocked and ready
+   come from the deps").
 2. File each step as **a new task** with its own id. Give each one its own
    Goal, and add `part of T7kq2x` (the umbrella's id) to its body. When one
    step has to wait for another, put that step in its `deps`.
-3. List every subtask in the umbrella's `deps`. The umbrella is then
+3. List every step in the umbrella's `deps`. The umbrella is then
    **ready** when they are all closed. Close it after a final check that the
    overall Goal is met.
 
-Each subtask is then closed with the change that finishes it. Don't close
+Each step is then closed with the change that finishes it. Don't close
 the steps in a checklist inside the umbrella. A step found later becomes
-another subtask, added to the umbrella's `deps`. Do the split as soon as the
+another step, added to the umbrella's `deps`. Do the split as soon as the
 steps are known, often when the task is first planned. Don't wait until
 several steps are already done. It is the "scope grew" signal from the
 promotion list above, applied to an existing task, so it needs no approval.
@@ -196,9 +196,9 @@ node "${CLAUDE_PLUGIN_ROOT}/dashboard/dist/server.mjs" list "$ROOT" \
 **A personal tasks project** (say `tasks`, anywhere under the projects root,
 usually private) holds two kinds of task: work that isn't tied to any project,
 and umbrella tasks (see "One task, one step") that span projects. Such an umbrella
-lists its per-project subtasks in `deps` with references, so it shows as ready
-once they are all closed. Each subtask says `part of tasks#Th4tzb` in its
-body. If the tasks project is private, leave that backlink out of subtasks in
+lists its steps in other projects in `deps` with references, so it shows as ready
+once they are all closed. Each step says `part of tasks#Th4tzb` in its
+body. If the tasks project is private, leave that backlink out of steps in
 shared projects, because others can't resolve it.
 
 **Dependency state** comes from the task list. A dep is in one of three
@@ -208,8 +208,9 @@ states:
 2. **Missing**: the `unresolved` column lists it as `T7kq2x:missing`. With
    git, tell a closed task from an id that never existed (see "With git").
 3. **No project**: the `unresolved` column lists it as
-   `billing#T7kq2x:no-project`. The project may sit deeper than the search
-   depth. Look for it in the projects at any depth:
+   `billing#T7kq2x:no-project`. The causes are listed in
+   `${CLAUDE_PLUGIN_ROOT}/docs/design/dashboard/data.md`, "Resolution". Look
+   for the project at any depth:
 
    ```sh
    node "${CLAUDE_PLUGIN_ROOT}/dashboard/dist/server.mjs" projects --depth any "$ROOT"
@@ -218,10 +219,11 @@ states:
    If it is there, tell the user which depth would find it. Otherwise, tell
    the user that the dep names no project.
 
-**Blocked and ready come from the deps**, never from `status:`. The task
-list gives them in its `planning` column (see "Overview and planning"). Never
-write `status: blocked`. A file that still has it reads as `todo`. Change it
-to `todo` when you next touch the file.
+**Blocked and ready come from the deps**, never from `status:`
+([ADR 0005](${CLAUDE_PLUGIN_ROOT}/docs/adr/0005-blocked-is-derived.md)).
+The task list gives them in its `planning` column (see "Overview and
+planning"). Never write `status: blocked`. A file that still has it reads as
+`todo`. The upgrade to 2.0 rewrites it (see "History").
 
 ## Operations (in one project)
 
@@ -287,17 +289,18 @@ A project's files follow a format version, `MAJOR.MINOR`, written in the
 marker on the first line of `.tasks/README.md`:
 
 ```
-<!-- tasks-format: 2.1; generated by the tasks plugin, project rules go in POLICY.md -->
+<!-- tasks-format: MAJOR.MINOR; ... -->
 ```
 
-The skill's version is the marker on the first line of `README.template.md`
-in this skill's directory. A README with no marker is at format 1.0.
-The version changes only when what a project carries changes meaning, not
-with the plugin's version ([ADR 0007](${CLAUDE_PLUGIN_ROOT}/docs/adr/0007-format-version-and-project-policy.md)).
+The skill's format version is the marker on the first line of
+`README.template.md` in this skill's directory. A README with no marker is
+at format 1.0. The version changes only when what a project carries
+changes meaning, not with the plugin's version ([ADR 0007](${CLAUDE_PLUGIN_ROOT}/docs/adr/0007-format-version-and-project-policy.md)).
 A minor gap is safe to ignore: an older skill can work with files of a newer
 minor version. A major gap is not: an older skill would misread them.
 
-At session start the hook compares the two versions and says what to do:
+At session start the hook names the gap between the two versions. Here is
+what to do for each gap:
 
 - **Minor behind:** propose the upgrade once. If the user declines, keep
   working, and don't propose it again in the session.
@@ -309,26 +312,26 @@ At session start the hook compares the two versions and says what to do:
 
 ### History
 
-Each version, and the step that brings a project's files to it from the one
+Each version, and the upgrade that brings a project's files to it from the one
 before:
 
 - **1.0:** every README without a marker. `status: blocked` was a status.
 - **2.0** ([ADR 0005](${CLAUDE_PLUGIN_ROOT}/docs/adr/0005-blocked-is-derived.md)):
-  blocked and ready come from the deps. Step: in each task file, rewrite
+  blocked and ready come from the deps. Upgrade: in each task file, rewrite
   `status: blocked` to `status: todo`. If its body doesn't already say what
   it waits on, and the wait isn't in `deps`, keep the reason in the body.
 - **2.1** ([ADR 0007](${CLAUDE_PLUGIN_ROOT}/docs/adr/0007-format-version-and-project-policy.md)):
   the README carries the marker and is generated, the project's own rules go
-  in `POLICY.md`, and every task carries a size tag. Step: upgrade the
-  README (below). Tasks get their size tag when they are next created or
-  updated, as Size says, so the step doesn't touch them.
+  in `POLICY.md`, and every task carries a size tag. Upgrade: none. Tasks get
+  their size tag when they are next created or updated, as Size says.
 
 ### Upgrade
 
 An upgrade is one change in the project. Show the user what it will do, and
 on yes:
 
-1. Apply each step of the history after the project's version, in order.
+1. Apply the upgrade of each version in the history after the project's
+   version, in order.
 2. Upgrade the README. Every version of the template the skill has shipped
    is in `readme-versions/` in this skill's directory, oldest first. Compare
    the README with them, ignoring carriage returns:
@@ -344,15 +347,14 @@ on yes:
    - **It matches none:** the project edited it. Diff it against each
      version and take the nearest, the one with the fewest changed lines.
      Show the user that diff, and propose where each of the project's own
-     lines goes: a rule into `POLICY.md`, worded as a rule, and wording that
-     the current template already covers nowhere. On yes, write `POLICY.md`
-     (add to it if it exists), then replace the README with
+     lines goes. A rule goes into `POLICY.md`, worded as a rule. A line whose
+     content the current template already covers is dropped. On yes, write
+     `POLICY.md` (add to it if it exists), then replace the README with
      `README.template.md`.
 3. Tell the user the project is at the new version, and what changed.
 
 A project shared with others is upgraded by one change that its owners
-review, like any other. Teammates whose plugin is a minor version behind
-keep working; those a major version behind need to update it first.
+review, like any other.
 
 ## Overview and planning (all projects)
 
@@ -363,14 +365,14 @@ dashboard's `list` command prints it:
 node "${CLAUDE_PLUGIN_ROOT}/dashboard/dist/server.mjs" list "$ROOT"
 ```
 
-It prints a header line, then one tab-separated line per task, most urgent
-first. The columns are:
+It prints a header line, then one tab-separated line per task, in planning
+order (`${CLAUDE_PLUGIN_ROOT}/docs/design/dashboard/data.md`, "Derived
+attributes", rank). The columns are:
 
 - `project`: the project's directory under the root;
 - `id`: the task's id;
 - `planning`: `doing`, `ready`, `blocked` or `other`
-  (`${CLAUDE_PLUGIN_ROOT}/docs/design/dashboard/data.md`, "Derived
-  attributes");
+  ([ADR 0005](${CLAUDE_PLUGIN_ROOT}/docs/adr/0005-blocked-is-derived.md));
 - `waits-on`: the open tasks it waits on;
 - `needed-by`: the open tasks that wait on it;
 - `unresolved`: its deps that name no open task, with their state;
@@ -404,8 +406,9 @@ Propose an order that fits the window and ask the user to adjust it. The plan
 isn't stored anywhere: it is derived from the files each time.
 
 **Dashboard.** When the user wants to see the tasks rather than read a list,
-or to browse their dependency chains, point them to `/tasks:dashboard`, run
-on the projects root.
+or to browse their dependency chains, point them to
+`/tasks:dashboard "$ROOT"`. Refs resolve only between the projects under the
+directory that the command is given, so give it the projects root.
 
 ## Setup in a new project
 
@@ -437,8 +440,8 @@ a commit. Here `$d` is the directory of the project that the ref names. For a
 ref like `T7kq2x`, `$d` is the task's own project. For a ref like
 `billing#T7kq2x`, look `$d` up with the `projects` command. It prints every
 project under the root, including those with no open tasks, with its path and
-its name, such as `acme/billing`. When the ref leaves out the owner, add the
-referring repo's owner (see below). Then look the name up:
+its name, such as `acme/billing`. When the ref leaves out the namespace, add
+the referring repo's namespace (see below). Then look the name up:
 
 ```sh
 d="$ROOT/$(node "${CLAUDE_PLUGIN_ROOT}/dashboard/dist/server.mjs" projects "$ROOT" \
@@ -470,14 +473,15 @@ appending to Decisions or Ruled out. A task that isn't committed yet belongs
 to the user.
 
 **Names from the remote.** A git checkout is named by its origin remote, as
-`owner/repo`, because directory names don't reliably match remote names
-(`acme-tracing` may be a clone of `tracing`). A checkout with no remote keeps
-its directory name. References use the remote's forms:
+`namespace/repo`, because directory names don't reliably match remote names
+(`acme-tracing` may be a clone of `tracing`). The namespace is the user or
+organization that owns the remote, such as `acme`. A checkout with no remote
+keeps its directory name. References use the remote's forms:
 
-- Same owner as this repo: `billing#T7kq2x`. This is the usual form.
-- Different owner: `someone-else/lib#T7kq2x`. Use it only when the
-  owner differs from the current repo's. A personal tasks repo under another
-  owner refers to its subtasks this way.
+- Same namespace as this repo: `billing#T7kq2x`. This is the usual form.
+- Different namespace: `someone-else/lib#T7kq2x`. Use it only when the
+  namespace differs from the current repo's. A personal tasks repo in another
+  namespace refers to its umbrellas' steps this way.
 
 The task list uses these names. The clones of one remote, such as
 worktree-style copies of a repo, share one name. A fork has a remote of its

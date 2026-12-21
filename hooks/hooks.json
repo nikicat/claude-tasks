@@ -1,5 +1,5 @@
 {
-  "description": "Lists the open tasks of the nearest project with .tasks/ at every session start, compaction included, warns about duplicate task ids, and compares the project's task format with the plugin's (ADR 0007)",
+  "description": "Lists the open tasks of the nearest project with .tasks/ at every session start, compaction included, warns about duplicate task ids, compares the project's format version with the skill's format version (ADR 0007), and points to the project's .tasks/POLICY.md",
   "hooks": {
     "SessionStart": [
       {

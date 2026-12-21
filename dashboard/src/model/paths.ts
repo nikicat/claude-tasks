@@ -29,7 +29,10 @@ export function taskFilePath(root: AbsolutePath, project: ProjectPath, file: Tas
   return AbsolutePath.parse(`${dir}/${file}`);
 }
 
-/** Checks whether a name fits one cell of the `list` and `projects` text (ADR 0004). */
+/**
+ * Checks whether a name fits one cell of the `list` and `projects` text
+ * (docs/design/dashboard/pv.md, "CLI and plugin integration").
+ */
 export function fitsOneCell(name: string): boolean {
   return !/[\t\n\r]/.test(name);
 }

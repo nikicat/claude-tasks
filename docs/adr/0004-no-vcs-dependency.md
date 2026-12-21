@@ -25,9 +25,7 @@ projects under another VCS, or under none, could not be shown at all.
   found like any other.
 - **The search skips some directories.** It skips hidden directories. It skips
   `node_modules`, because installed dependencies can carry their own `.tasks/`,
-  and they are not the user's projects. It skips a directory whose name holds a
-  tab or a line break, because the name would split a line of the `list` and
-  `projects` text.
+  and they are not the user's projects.
 - **A project is named by its directory.** An optional **name source** may
   recognize the directory and give a better name. The one source today is the
   git adapter. It names a git checkout by its origin remote, as the tasks

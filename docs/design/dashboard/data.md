@@ -7,19 +7,17 @@ each project's `.tasks/`. Ids drawn before the skill excluded `i l o u`
 (SKILL.md, "New") still exist, so readers accept 5 characters from all of
 `0-9a-z`, or legacy 4 digits. A file named as a task file (SKILL.md, "Layout")
 is reported as a `bad-task-file` problem when its prefix is not an id, or when
-its name holds a tab or a line break (ADR 0004). The front matter is
-YAML, parsed and checked (pv.md, DP1). SKILL.md, "Layout" lists its keys. Each
-key is optional, and the reader reads them as follows:
+its name holds a tab or a line break (pv.md, "CLI and plugin integration").
+The front matter is YAML, parsed and checked (pv.md, DP1). SKILL.md, "Layout"
+lists its keys, and each key is optional. The reader treats two of them in its
+own way:
 
-- `status`: `blocked` reads as todo (ADR 0005). Anything else is kept as
-  written.
-- `deps`: a list of refs.
-- `tags`: a list.
-- `due`: ignored (C7).
+- `status: blocked` reads as todo (ADR 0005).
+- `due` is ignored (C7).
 
-A front-matter value the reader cannot use keeps a state of its own instead of
-raising a problem. An unknown status is kept as written, and a key the format
-does not define is kept in `extra` (ADR 0001). A problem is reported for
+A status that the format does not define raises no problem. It is kept as
+written. A key that the format does not define raises no problem either. It is
+kept in `extra` (ADR 0001). A problem is reported for
 invalid YAML or a wrong shape (`bad-front-matter`), for a dep that is not a ref
 (`bad-ref`), for a file without front matter (`no-front-matter`) and for a task
 without a title (`no-title`). A task with `bad-front-matter` keeps its title
@@ -37,21 +35,14 @@ and body but no front-matter values.
 
 ## Snapshot (server → client)
 
-The server parses refs and statuses but resolves and derives nothing
+The scanner (DP1) parses refs and statuses but resolves and derives nothing
 (fr-dp.md, R4). The schemas are in `dashboard/src/model/` (`snapshot.ts`,
 `project.ts`, `task.ts`). Both edges check the snapshot against one schema
 (ADR 0003).
 
-The schemas own the shape of the snapshot. Two facts they cannot say:
-
-- A project's `path` is relative to the scan root, and the root itself is `.`.
-- A project's `key` is its name as refs write it, such as `acme/api`, or
-  `scratch` for a bare name. Refs name a project by its key ("Resolution").
-
-Projects are found and named as ADR 0004 and ADR 0006 say. A clone and its
-worktrees can share a name and still be separate projects. A task that exists
-in both appears twice, once per project. The user chooses which projects are
-visible (ui.md, "Visibility").
+The schemas own the shape of the snapshot. A project's `key` is its full
+name, such as `acme/api`, or `scratch` for a name without a namespace.
+`skills/tasks/SKILL.md`, "Referring to tasks", says what a project's name is.
 
 ## Ref grammar (DP2.1)
 
@@ -105,7 +96,7 @@ stratum, planning status and related set.
 |---|---|
 | `open` | A project the ref resolves in has a task with that id |
 | `missing` | The ref resolves in a project, but no project it resolves in has a task with that id (closed, or a typo; without history these can't be told apart) |
-| `no-project` | No scanned project has that key (it is outside the scan root, deeper than the search depth (ADR 0006), or has no `.tasks/`) |
+| `no-project` | No scanned project has that key. The project may be outside the scan root, or deeper than the search depth (ADR 0006). The search may skip its directory (ADR 0004). Its directory may hold no `.tasks/`. Or the ref may name it wrongly. The ref may have a typo. Or the ref may use a remote name, such as `acme/api`, for a project that has no remote and so is named by its directory (ADR 0004) |
 
 - **Edges:** an edge *A → B* ("B waits on A") exists for each `open` dep A of
   B. Only open edges feed dependents, stratum, planning status and related.
@@ -113,9 +104,10 @@ stratum, planning status and related set.
 - **Duplicate ids** in a project: the scanner keeps both files, and
   resolution gives each a `duplicate-id` problem. A ref resolves to the first
   by file name.
-- **Umbrella:** a task that is the target of at least one `partOf` ref from
-  an open task. Its *steps* are those tasks. An umbrella's open deps are
-  normally its steps, but steps come from `partOf`, not from `deps`.
+- **Umbrella:** SKILL.md, "One task, one step" says what an umbrella and its
+  *steps* are. The dashboard recognizes an umbrella as the target of at least
+  one `partOf` ref from an open task, and those tasks are its steps. Steps
+  come from `partOf`, not from the umbrella's `deps`.
   A task with several `partOf` refs has a **primary umbrella**: the first
   one in body order that resolves. It is grouped under that one only, and
   the others are listed in `umbrella.also`.

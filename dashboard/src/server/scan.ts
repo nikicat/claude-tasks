@@ -20,8 +20,7 @@ import { DigitsText } from './text.ts';
 
 /**
  * How many levels below the scan root a project may sit, or `any` for no limit.
- * The search is bounded because its cost grows with every directory under the
- * root (ADR 0006).
+ * The root itself is level 0. ADR 0006 records why the search is bounded.
  */
 export const SearchDepth = z.union([z.int().min(0).brand<'SearchDepth'>(), z.literal('any')]);
 export type SearchDepth = z.infer<typeof SearchDepth>;
@@ -88,15 +87,16 @@ interface FoundProject {
   absolute: AbsolutePath;
 }
 
-// Checks whether the project search skips a directory (ADR 0004).
+// Checks whether the project search skips a directory (ADR 0004, and
+// docs/design/dashboard/pv.md, "CLI and plugin integration").
 // `**` does not enter hidden directories, so this check need not cover them.
 function isSkippedDir(name: string): boolean {
   return name === 'node_modules' || !fitsOneCell(name);
 }
 
 // Checks whether a directory lies below the search depth, where no project is
-// looked for. The root is level 0. A `.tasks/` one level down is still read,
-// since it belongs to the project above it.
+// looked for. A `.tasks/` one level down is still read, since it belongs to the
+// project above it.
 function isBelowDepth({ root, depth }: ProjectSearch, entry: Dirent): boolean {
   if (depth === 'any' || entry.name === TASKS_DIR) return false;
   return relative(root, join(entry.parentPath, entry.name)).split(sep).length > depth;

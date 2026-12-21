@@ -30,7 +30,7 @@ axioms:
 | [fr-dp.md](fr-dp.md) | FR/DP hierarchy, design matrices, design rules R1–R5 |
 | [pv.md](pv.md) | DP → PV mapping: modules, libraries, build, tests |
 | [ui.md](ui.md) | Views, interactions, keyboard, theme, accessibility |
-| [data.md](data.md) | Input format, snapshot schema, ref grammar, derivation rules |
+| [data.md](data.md) | Input format, ref grammar, resolution, derivation rules |
 | [../../adr/](../../adr/README.md) | Project-wide decisions (the ADR index) |
 
 ## Customer needs

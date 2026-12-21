@@ -20,16 +20,19 @@ The rules for the file format and the workflow are in
 generated into each project as `.tasks/README.md`, with the version of the
 format on its first line. A project's own rules, such as its tags, go in
 `.tasks/POLICY.md` ([ADR 0007](docs/adr/0007-format-version-and-project-policy.md)).
-`sh test/readme-versions.sh` and `sh test/session-start.sh` check the template
-and the session hook.
+The skill's own checks are the scripts in [`test/`](test/). Each script's
+header says what it checks.
+[`dashboard/src/server/skill.test.ts`](dashboard/src/server/skill.test.ts)
+checks that the skill agrees with the dashboard.
 
 ## What the plugin does
 
 - **Every session start, compaction included:** a hook lists the open tasks
   of the project, so Claude knows the context without being told. The hook
   picks the nearest project, starting from the session's directory and going
-  up. It also says when the project's format differs from the plugin's, and
-  Claude proposes the upgrade.
+  up. It also says when the project's format version differs from the
+  skill's. Claude then proposes an upgrade of the project, or an update of
+  the plugin.
 - **During work:** Claude proposes a task when ad-hoc work outgrows the
   session, and keeps the current task's file up to date at checkpoints.
 - **Planning:** "plan my week" scans every project in the directory that holds

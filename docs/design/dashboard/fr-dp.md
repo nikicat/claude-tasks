@@ -16,8 +16,8 @@ are as README.md defines them, under the independence axiom.
 | FR | Functional requirement | DP | Design parameter | CNs |
 |---|---|---|---|---|
 | FR1 | Acquire task data from the projects | DP1 | **Scanner**: project discovery plus task file parser, producing a snapshot on every page load or Rescan | CN1, CN6, CN8 |
-| FR2 | Resolve the relationships between tasks | DP2 | **Resolver**: ref parser plus an index of tasks by project name and id | CN3 |
-| FR3 | Derive planning attributes | DP3 | **Derivations**: pure functions for ready, stratum, rank and related set | CN3 |
+| FR2 | Resolve the relationships between tasks | DP2 | **Resolver**: ref parser plus an index of tasks by project key and id | CN3 |
+| FR3 | Derive planning attributes | DP3 | **Derivations**: pure functions for planning status, stratum, rank and related set | CN3 |
 | FR4 | Select which tasks are shown, and which one is selected | DP4 | **View state**: a typed URL search-param schema plus a filter predicate | CN2, CN4 |
 | FR5 | Arrange the shown tasks | DP5 | **Arrangements**: List (grouped) and Strata (indented by stratum) renderers | CN1, CN3 |
 | FR6 | Present one task in full | DP6 | **Task pane**: side panel and its maximized form, the Task view | CN5 |
@@ -57,8 +57,8 @@ The off-diagonal entries are:
 adds an entry above the diagonal:
 
 - **R1:** Derivations (DP3) never read view state (DP4). Filters narrow what
-  is *shown*. They never change a task's stratum, rank or ready state, which
-  are always computed over all scanned tasks.
+  is *shown*. They never change a task's stratum, rank or planning status,
+  which are always computed over all scanned tasks.
 - **R2:** Components take every visual value (colors, fonts, sizes,
   spacing, radii, shadows, opacity, durations) only from DP7 tokens. Layout
   units (`%`, `fr`, `ch`, viewport units) and turns are not visual values.
@@ -71,8 +71,7 @@ adds an entry above the diagonal:
 - **R5:** Components expose themselves to styling only through the DP8 hooks
   (`data-part` and state attributes), never through their class names, which
   stay internal. Without this, FR8 would break whenever DP5 or DP6 changes
-  its markup. FR8 still depends on DP5 and DP6 for the hooks, but those
-  entries are below the diagonal.
+  its markup.
 
 ## Level 2
 
@@ -80,9 +79,9 @@ adds an entry above the diagonal:
 
 | FR | | DP | |
 |---|---|---|---|
-| FR1.1 | Find the projects | DP1.1 | A search for `.tasks/` under the scan root (C9), down to the search depth (ADR 0006). What a project is, and which directories the search skips, are in ADR 0004 |
+| FR1.1 | Find the projects | DP1.1 | A search for `.tasks/` under the scan root (C9), down to the search depth (ADR 0006). What a project is, and which directories the search skips, are in ADR 0004. It also skips a directory whose name would split a line of the `list` and `projects` text (pv.md, "CLI and plugin integration") |
 | FR1.2 | Name each project | DP1.2 | The directory name, or a name from an optional name source (ADR 0004) |
-| FR1.3 | Keep every project apart | DP1.3 | Each project is its own entry, identified by its path relative to the scan root. Projects can share a name (data.md, "Snapshot (server → client)"). Each task records its project |
+| FR1.3 | Keep every project apart | DP1.3 | Each project is its own entry, identified by its path relative to the scan root. Projects can share a key (data.md, "Resolution"). Each task records its project |
 | FR1.4 | Read every task of every project | DP1.4 | The task files that SKILL.md, "Layout" names, read with libraries (pv.md, DP1) |
 | FR1.5 | Never fail on bad data | DP1.5 | Typed per-task and per-project `problems` lists (data.md). A name source that cannot read its files recognizes nothing, so the project keeps its directory name. The scan never raises for content errors |
 
@@ -187,7 +186,7 @@ level 1's FR6←DP2.
 |---|---|---|---|
 | FR7.1 | Follow the system by default | DP7.1 | The `auto` mode (ui.md, "Theme") |
 | FR7.2 | Let the user override | DP7.2 | The theme switch in the header (ui.md, "Theme") |
-| FR7.3 | Remember the choice | DP7.3 | A per-browser preference (ui.md, "Theme"). The script that applies it is a file because the CSP allows no inline script (pv.md, "Server (security)"). If storage is unavailable, fall back to `auto` |
+| FR7.3 | Remember the choice | DP7.3 | A per-browser preference (ui.md, "Theme"), applied before first paint by a script in the page's head. The script is a file, because the CSP allows no inline script (pv.md, "Server (security)"). If storage is unavailable, the theme is `auto` |
 | FR7.4 | Switch every visual together | DP7.4 | Semantic CSS custom properties for every visual value (ui.md, "Customizing the look"). Rule R2 bans raw visual values in components |
 
 ```

@@ -1,5 +1,4 @@
-# The tasks skill's checks: the session hook is POSIX sh, and every version of
-# the README template is kept for the upgrade of old READMEs (ADR 0007).
+# The tasks skill's own checks (ADR 0007). Each script's header says what it checks.
 name: skill
 
 on:

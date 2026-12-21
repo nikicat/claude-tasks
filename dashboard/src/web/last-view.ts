@@ -1,4 +1,4 @@
-// The last view per scan root (ui.md, "Visibility", Persistence).
+// The browser remembers the last URL of each scan root (ui.md, "Visibility", Persistence).
 
 import { z } from 'zod';
 
