@@ -9,6 +9,7 @@ import { readFileSync } from 'node:fs';
 
 import { describe, expect, it } from 'vitest';
 
+import { captures } from '../../test/captures.ts';
 import { graph, task } from '../../test/graphs.ts';
 import { Ref, RefText } from '../model/refs.ts';
 import { projectListText, taskListText } from './task-list.ts';
@@ -37,7 +38,7 @@ describe('the tasks skill', () => {
   });
 
   it('writes refs in each form the dashboard reads', () => {
-    const examples = [...SKILL.matchAll(/^- [^`\n]+: `([^`]+)`\./gm)].map(([, ref = '']) => ref);
+    const examples = captures(SKILL, /^- [^`\n]+: `([^`]+)`\./gm);
     const kinds = examples.map((ref) => RefText.parse(ref).kind);
     expect(new Set(kinds)).toEqual(new Set(Ref.options.map((option) => option.shape.kind.value)));
   });
