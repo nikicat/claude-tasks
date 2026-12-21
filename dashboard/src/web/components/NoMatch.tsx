@@ -12,8 +12,8 @@ export function NoMatch() {
     return (
       <div data-part="empty-state">
         <p>
-          No project was found in <code>{board.graph.root}</code>. The search goes only to a set depth, and{' '}
-          <code>--depth</code> sets it.
+          No project was found in or under <code>{board.graph.root}</code>. A project deeper than the search depth is
+          not found. <code>--depth</code> or <code>CLAUDE_TASKS_DEPTH</code> sets the depth.
         </p>
         <p>To track tasks in a project, ask Claude to “set up tasks here”, or create <code>.tasks/</code> in it.</p>
       </div>

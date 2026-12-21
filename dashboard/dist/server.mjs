@@ -25909,8 +25909,7 @@ var ProjectNamer = class {
 // src/server/scan.ts
 /**
 * How many levels below the scan root a project may sit, or `any` for no limit.
-* The search is bounded because its cost grows with every directory under the
-* root (ADR 0006).
+* The root itself is level 0. ADR 0006 records why the search is bounded.
 */
 var SearchDepth = union([int().min(0).brand(), literal("any")]);
 var DEFAULT_SEARCH_DEPTH = SearchDepth.parse(3);

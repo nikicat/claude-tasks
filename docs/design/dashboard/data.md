@@ -96,7 +96,7 @@ stratum, planning status and related set.
 |---|---|
 | `open` | A project the ref resolves in has a task with that id |
 | `missing` | The ref resolves in a project, but no project it resolves in has a task with that id (closed, or a typo; without history these can't be told apart) |
-| `no-project` | No scanned project has that key (it is outside the scan root, deeper than the search depth (ADR 0006), or has no `.tasks/`) |
+| `no-project` | No scanned project has that key. The project may be outside the scan root, or deeper than the search depth (ADR 0006). The search may skip its directory (ADR 0004). Its directory may hold no `.tasks/`. Or the ref may name it wrongly. The ref may have a typo. Or the ref may use a remote name, such as `acme/api`, for a project that has no remote and so is named by its directory (ADR 0004) |
 
 - **Edges:** an edge *A → B* ("B waits on A") exists for each `open` dep A of
   B. Only open edges feed dependents, stratum, planning status and related.

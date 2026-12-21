@@ -13,10 +13,13 @@ everything that needs it is in "With git" at the end.
 
 **The projects root** is the directory that holds all the user's projects,
 such as `~/src` or `/workspaces`. The dashboard's commands below find a
-project down to a search depth below it. The user can set the depth, or
-`any`, in the `CLAUDE_TASKS_DEPTH` environment variable. There is no
-fixed default root. Use the directory the user names, or the one their memory
-or `CLAUDE.md` records. Otherwise ask once, suggest the directory above the
+project only down to a set number of levels below the root. That number is
+the search depth
+([ADR 0006](${CLAUDE_PLUGIN_ROOT}/docs/adr/0006-bounded-project-search.md)).
+The `--depth` option or the `CLAUDE_TASKS_DEPTH` environment variable sets
+it, to a number or to `any`. The `--help` output gives the default. There is
+no fixed default root. Use the directory the user names, or the one their
+memory or `CLAUDE.md` records. Otherwise ask once, suggest the directory above the
 current project, and offer to remember the answer. In the commands below,
 `$ROOT` stands for it. Write the path in its place. Write it as an absolute
 path, with `~` expanded, such as `/home/me/src`. The commands put `$ROOT` in
@@ -205,8 +208,9 @@ states:
 2. **Missing**: the `unresolved` column lists it as `T7kq2x:missing`. With
    git, tell a closed task from an id that never existed (see "With git").
 3. **No project**: the `unresolved` column lists it as
-   `billing#T7kq2x:no-project`. The project may sit deeper than the search
-   depth. Look for it in the projects at any depth:
+   `billing#T7kq2x:no-project`. The causes are listed in
+   `${CLAUDE_PLUGIN_ROOT}/docs/design/dashboard/data.md`, "Resolution". Look
+   for the project at any depth:
 
    ```sh
    node "${CLAUDE_PLUGIN_ROOT}/dashboard/dist/server.mjs" projects --depth any "$ROOT"
@@ -402,8 +406,9 @@ Propose an order that fits the window and ask the user to adjust it. The plan
 isn't stored anywhere: it is derived from the files each time.
 
 **Dashboard.** When the user wants to see the tasks rather than read a list,
-or to browse their dependency chains, point them to `/tasks:dashboard`, run
-on the projects root.
+or to browse their dependency chains, point them to
+`/tasks:dashboard "$ROOT"`. Refs resolve only between the projects under the
+directory that the command is given, so give it the projects root.
 
 ## Setup in a new project
 

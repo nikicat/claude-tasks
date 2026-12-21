@@ -379,7 +379,7 @@ keeps a styling contract that a user stylesheet can rely on.
 
 | State | Shown |
 |---|---|
-| The scan finds no `.tasks/` within the search depth (ADR 0006) | "No project was found in *root*. The search goes only to a set depth, and `--depth` sets it." Then how to set up tracking ("set up tasks here") |
+| The scan finds no `.tasks/` within the search depth (ADR 0006) | "No project was found in or under *root*. A project deeper than the search depth is not found. `--depth` or `CLAUDE_TASKS_DEPTH` sets the depth." Then how to set up tracking ("set up tasks here") |
 | Filters match nothing | "No tasks match", with a *Clear filters* button |
 | `sel` or the Task view's URL points to a task that's gone (after a Rescan or reload), or to no task at all | Pane or Task view: "This task is no longer open (closed, renamed, or its file was removed)" |
 | Server unreachable on Rescan | Error toast; the last snapshot stays visible |
